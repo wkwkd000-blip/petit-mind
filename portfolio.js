@@ -206,7 +206,7 @@
   </style>`);
 
   document.head.insertAdjacentHTML('beforeend', `<style>
-    #titleScreen .title-box{width:min(460px,100%);padding:26px 24px 22px;background:linear-gradient(160deg,#263b58,#17263e);border:4px solid #efd184;box-shadow:0 0 0 4px #435b78,9px 10px #090f1c}
+    #titleScreen .title-box{width:min(460px,100%);max-height:calc(100vh - 32px);overflow-y:auto;padding:26px 24px 22px;background:linear-gradient(160deg,#263b58,#17263e);border:4px solid #efd184;box-shadow:0 0 0 4px #435b78,9px 10px #090f1c}
     #titleScreen .title-pet{width:88px;height:103px;margin:0 auto 5px;image-rendering:pixelated}
     #titleScreen .title-mark{font-size:clamp(13px,3vw,18px);line-height:1.8;margin:4px 0}
     #titleScreen .title-caption{margin:4px auto 17px;color:#cad8dd;line-height:1.6}
