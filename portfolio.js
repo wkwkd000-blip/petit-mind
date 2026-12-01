@@ -446,11 +446,61 @@
   drawV2=function(){baseDraw();const list=document.getElementById('activities');if(list&&state.unlockedGames){const ordered=state.unlockedGames.map(id=>list.querySelector(`[data-game="${id}"]`)).filter(Boolean);ordered.forEach(el=>list.append(el))}renderCareerSection()};
   function renderCareerSection(){let timeline=document.getElementById('timeline');if(!timeline)return;let box=document.getElementById('careerChoices');if(!box){box=document.createElement('div');box.id='careerChoices';timeline.after(box)}if(state.age<20||state.ending||state.dead){box.replaceChildren();return}const all=recommended(),list=all.slice(0,Math.max(2,all.length-1)),heading=document.createElement('h4');heading.textContent='스무 살의 직업 선택';const hint=document.createElement('p');hint.textContent='성장 기록과 다양한 능력의 조합을 바탕으로 제안해요. 원하는 미래를 직접 골라 보세요.';box.replaceChildren(heading,hint);const row=document.createElement('div');row.className='career-row';for(const item of list){const btn=document.createElement('button');btn.className='job-pick';btn.innerHTML=`<b>${item.job[1]} ${item.job[0]}</b><small>성장 기록에 어울리는 선택지</small>`;btn.onclick=()=>finishCareer(item.job);row.append(btn)}const unemployed=document.createElement('button');unemployed.className='job-pick';unemployed.innerHTML='<b>🧍 백수로 지내기</b><small>직업을 정하지 않고 지내요</small>';unemployed.onclick=()=>{state.occupation='백수';state.unemployed=true;saveV2();drawV2();toast('백수 상태로 지내기로 했어요.')};row.append(unemployed);box.append(row)}
 
+  const jobPhotoScenes={
+    '변호사':['법률 사무실','⚖️','#dce9e8','근거를 꼼꼼히 살피고 의뢰인의 이야기를 대변하는 변호사로 성장했어요.'],
+    '판사':['법정','🏛️','#e7ddc7','여러 목소리를 듣고 균형 있게 판단하는 판사가 되었어요.'],
+    '검사':['수사 기록실','🔎','#dce3ea','사건의 단서를 모아 사실을 확인하는 검사로 나아갔어요.'],
+    '교사':['햇살 드는 교실','📚','#d8e7c9','배움과 다정한 응원으로 학생들의 가능성을 키우는 교사가 되었어요.'],
+    '의사':['진료실','🩺','#d8ebec','환자의 이야기를 듣고 건강을 돌보는 의사로 성장했어요.'],
+    '한의사':['한의원','🌿','#dce8cf','세심한 관찰과 돌봄으로 몸의 균형을 살피는 한의사가 되었어요.'],
+    '탐정':['비 오는 거리','🕵️','#cbd8e3','작은 단서도 놓치지 않고 사건을 풀어가는 탐정이 되었어요.'],
+    '경호원':['행사장 입구','🛡️','#d9dce3','주변을 살피고 사람들을 안전하게 지키는 경호원이 되었어요.'],
+    '운동선수':['경기장','🏅','#dce8c9','꾸준한 훈련과 팀워크로 경기장을 누비는 운동선수가 되었어요.'],
+    '심리상담사':['포근한 상담실','🛋️','#eadbd1','차분히 귀 기울이며 마음을 함께 살피는 상담사가 되었어요.'],
+    '청소부':['햇살 드는 복도','🧹','#dce9eb','꼼꼼한 손길로 모두가 편안한 공간을 만드는 일을 해요.'],
+    '마케터':['아이디어 회의실','📣','#f0dfc9','사람들의 관심을 읽고 좋은 이야기를 전하는 마케터가 되었어요.'],
+    '7급 공무원':['시청 민원실','🏛️','#d7e0e9','꼼꼼한 준비와 소통으로 지역의 일을 돕는 공무원이 되었어요.'],
+    '9급 공무원':['행정 사무실','🗂️','#e7e1d3','차근차근 행정 업무를 챙기며 시민들의 일상을 지원해요.'],
+    '중소기업 주임':['작은 회사 사무실','💼','#dce6dc','동료들과 가까이 협력하며 팀의 일을 든든히 맡고 있어요.'],
+    '대기업 사원':['도심 오피스','🏙️','#d9e2ed','넓은 조직에서 동료들과 목표를 이루는 사원이 되었어요.'],
+    '그럭저럭한 회사 인턴':['첫 책상','☕','#eee2cf','새로운 업무를 하나씩 배우며 자신만의 경험을 쌓고 있어요.'],
+    '미용사':['동네 미용실','✂️','#efd8d6','손님의 취향을 살려 새로운 모습을 완성하는 미용사가 되었어요.'],
+    '코디네이터':['촬영 준비실','👗','#ead8e7','현장에 어울리는 의상과 소품을 센스 있게 준비해요.'],
+    '사회복지사':['마을 복지관','🫶','#d9e7d8','이웃의 이야기를 듣고 필요한 도움을 연결하는 사회복지사가 되었어요.'],
+    '해커':['네온 코드 랩','💻','#cbd9e2','컴퓨터와 논리적인 사고로 복잡한 문제를 해결해요.'],
+    '연구원':['실험실','🔬','#dce5e9','호기심을 따라 관찰과 실험을 이어가는 연구원이 되었어요.'],
+    '재벌3세의 애인':['화려한 파티','💎','#eee0e7','자신만의 취향과 빛나는 매력으로 특별한 일상을 꾸려가요.'],
+    '화가':['작은 화실','🎨','#f0dfce','색과 선으로 마음속 장면을 그려내는 화가가 되었어요.'],
+    '가수':['조명 아래 무대','🎤','#ead4e5','노래와 무대 위 에너지로 관객과 마음을 나누는 가수가 되었어요.'],
+    '안무가':['연습실','💃','#e5d8ee','움직임을 만들고 무대를 채우는 안무가로 활약해요.'],
+    '택시기사':['밤의 도로','🚕','#d8e2ed','도시 곳곳을 오가며 손님을 목적지까지 안전하게 모셔요.'],
+    '바리스타':['동네 카페 바','☕','#eadbc9','향긋한 커피와 따뜻한 인사로 하루를 시작하게 도와요.'],
+    '카페 사장':['작은 카페','🧋','#e8dfc8','좋아하는 메뉴와 공간을 가꾸며 단골을 맞이하는 사장이 되었어요.'],
+    '작가':['책이 쌓인 책상','✍️','#e8dfc9','관찰한 이야기와 상상을 글로 엮는 작가가 되었어요.'],
+    '엔터테인먼트 매니저':['공연장 대기실','🎬','#d9dfea','아티스트와 현장을 오가며 무대 뒤를 든든히 챙겨요.'],
+    '농부':['푸른 밭','🌾','#d9e8c7','계절과 땅을 살피며 정성껏 작물을 키우는 농부가 되었어요.'],
+    '분식집 사장':['분식집 주방','🍢','#f0dfc7','맛있는 한 끼와 반가운 인사로 동네 손님을 맞아요.'],
+    '길거리 붕어빵 판매원':['겨울 포장마차','🐟','#e5ddd1','따끈한 붕어빵으로 추운 날 사람들에게 작은 기쁨을 전해요.'],
+    '핸드폰 판매원':['휴대폰 매장','📱','#d9e4e9','손님에게 맞는 기기와 기능을 친절히 안내하는 판매원이 되었어요.']
+  };
+  const statCaption={int:'지능',virtue:'인성',social:'사회성',body:'건강'};
   const baseCareerEnd=pmShowEnding;
-  pmShowEnding=function(job){baseCareerEnd(job);const page=document.getElementById('endingScreen');if(!page)return;const actions=page.querySelector('.ending-actions');actions.innerHTML='<button id="raiseAnother" class="title-btn">처음부터 키우기</button><button id="finishGame" class="title-btn secondary">끝내기</button>';page.querySelector('#raiseAnother').onclick=pmResetForNextChild;page.querySelector('#finishGame').onclick=()=>{page.querySelector('.ending-copy').textContent+=' 함께해줘서 고마워요!';page.querySelector('.ending-actions').innerHTML='<span class="title-hint">이 이야기를 마쳤어요. 브라우저 창을 닫아도 됩니다.</span>'}};
+  pmShowEnding=function(job){
+    const title=Array.isArray(job)?job[0]:String(job),scene=jobPhotoScenes[title]||['새로운 일터','✨','#e3e7e8','나만의 방식으로 새로운 일을 시작했어요.'];
+    state.ending=state.ending||{};state.ending.job=title;state.ending.stats={...state.stats};state.ending.age=state.age;state.ending.days=state.days;state.ending.activityPlays=state.activityPlays||0;state.ending.unlockedGames=(state.unlockedGames||[]).length;state.ending.scene=scene[0];state.ending.caption=scene[3];
+    baseCareerEnd(job);
+    const page=document.getElementById('endingScreen');if(!page)return;
+    const stats=state.ending.stats||state.stats,statHtml=Object.entries(statCaption).map(([key,label])=>`<div class="polaroid-stat"><span>${label}</span><b>${Number(stats[key]||0)}<small>/100</small></b></div>`).join('');
+    page.innerHTML=`<article class="ending-card polaroid-ending"><div class="polaroid-photo" style="--photo-bg:${scene[2]}"><span class="polaroid-scene">${pmEscape(scene[0])}</span><canvas class="ending-pet" width="48" height="56" aria-label="${pmEscape(state.name)}의 ${pmEscape(title)} 픽셀 사진"></canvas><span class="polaroid-prop" aria-hidden="true">${scene[1]}</span><span class="photo-spark photo-spark-a">✦</span><span class="photo-spark photo-spark-b">✧</span></div><div class="polaroid-caption"><div class="polaroid-kicker">PETIT MIND · 성장의 한 장</div><h1>${pmEscape(title)}</h1><p class="ending-copy">${pmEscape(pmCareerOutcome(title))}</p><p class="polaroid-description">${pmEscape(scene[3])}</p><div class="polaroid-stats">${statHtml}</div><div class="polaroid-meta"><span>${pmEscape(state.name)} · ${state.ending.age}세</span><span>키운 지 ${state.ending.days+1}일 · 활동 ${state.ending.activityPlays}회</span></div><div class="ending-actions"><button id="raiseAnother" class="title-btn">처음부터 키우기</button><button id="finishGame" class="title-btn secondary">끝내기</button></div></div></article>`;
+    paintPixelPet(page.querySelector('canvas'),state.species,state.age,title);
+    page.classList.add('show');document.querySelector('.app').style.display='none';document.getElementById('overlay').classList.remove('show');
+    page.querySelector('#raiseAnother').onclick=pmResetForNextChild;
+    page.querySelector('#finishGame').onclick=()=>{page.querySelector('.ending-copy').textContent+=' 함께해줘서 고마워요!';page.querySelector('.ending-actions').innerHTML='<span class="title-hint">이 이야기를 마쳤어요. 브라우저 창을 닫아도 됩니다.</span>'};
+  };
 
   document.head.insertAdjacentHTML('beforeend',`<style>
   .profile-form{max-width:360px;margin:20px auto 0;display:grid;gap:12px;text-align:left}.profile-form label{font-size:12px;color:#d9e5de}.profile-form input{display:block;width:100%;margin-top:5px;padding:10px;border:2px solid #f1d27c;background:#fff1c9;color:#202d43}.profile-form .title-btn{width:100%;margin-top:5px}.careerChoices,#careerChoices{margin-top:14px;padding:12px;border:2px solid #7897af;background:#17243a;color:#f6edcf}.careerChoices h4,#careerChoices h4{margin:0 0 6px;color:#ffdc7b}.career-row{display:grid;gap:7px;margin-top:10px}.career-row .job-pick{background:#344e70;color:#fff2c6;border:2px solid #f0d27e;padding:9px;text-align:left}.career-row .job-pick small{display:block;margin-top:3px;color:#d1dddc}.pixel-face{width:90px;height:94px;margin:6px auto 14px;background:#e9bd8a;border:6px solid #59425a;box-shadow:inset 0 -15px #d99882;display:flex;flex-direction:column;align-items:center;justify-content:space-around;color:#2b3048;font:18px monospace;image-rendering:pixelated}.pixel-face .face-hair{position:absolute;transform:translateY(-38px);font-size:17px;color:#5c3f42}.pixel-face i{font-style:normal;font-size:22px}.memory-hit{background:#77b885!important;color:#14243a!important;transform:translateY(2px);box-shadow:inset 0 0 0 3px #d2f09c!important}.reaction-pad{width:190px;height:110px;border:5px solid #ecd17d;background:#222;color:#fff;font-size:22px;cursor:pointer}.reaction-pad.green{background:#1abc69;color:#092b1c;box-shadow:0 0 0 7px #b8f394,0 0 28px #32ff80}.rhythm-prompt{font-size:58px;color:#ffdc7b;text-shadow:4px 4px #253750}.rhythm-fail{color:#ff9a91;font-weight:bold}.modal-foot #closeGame{margin-left:auto}.modal-foot #setupCancel{margin-right:auto}
+  .ending-screen{overflow:auto}.polaroid-ending{width:min(570px,100%);max-height:94vh;overflow:auto;padding:15px 15px 0;border:1px solid #d3c9b4;background:#fffdf5;color:#29364b;box-shadow:0 10px 30px #060b1690,0 0 0 8px #e8dfca;transform:rotate(-1deg)}.polaroid-photo{height:clamp(220px,38vh,330px);position:relative;overflow:hidden;display:grid;place-items:end center;border:8px solid #fff;background:linear-gradient(180deg,#fff9e8 0 12%,var(--photo-bg) 12% 78%,#91b59a 78%);box-shadow:inset 0 0 0 2px #d7d0c3;image-rendering:pixelated}.polaroid-photo:before{content:'';position:absolute;inset:12% 7% 22%;border:3px solid #ffffffa8;background:linear-gradient(180deg,#ffffff4a 0 2px,transparent 2px),repeating-linear-gradient(90deg,transparent 0 34px,#ffffff30 34px 38px,transparent 38px 70px);z-index:0}.polaroid-photo:after{content:'';position:absolute;left:0;right:0;bottom:0;height:25%;background:repeating-linear-gradient(90deg,#527957 0 18px,#63885c 18px 35px);opacity:.78}.polaroid-scene{position:absolute;z-index:2;left:10px;top:10px;padding:6px 9px;background:#fff8e8e8;border:2px solid #36475c;color:#39465a;font-size:11px;font-weight:bold;box-shadow:3px 3px #27354a55}.polaroid-photo .ending-pet{position:absolute;z-index:3;bottom:5%;left:50%;transform:translateX(-50%);width:auto;height:78%;max-width:46%;margin:0;filter:drop-shadow(5px 5px 0 #23334b55)}.polaroid-prop{position:absolute;z-index:2;right:9%;bottom:20%;font-size:clamp(34px,7vw,58px);filter:drop-shadow(3px 3px #22314955);image-rendering:pixelated}.photo-spark{position:absolute;z-index:2;color:#fff5bf;text-shadow:2px 2px #5f6270;font-size:24px}.photo-spark-a{right:20%;top:27%}.photo-spark-b{left:22%;top:42%;font-size:18px}.polaroid-caption{padding:10px 15px 15px;text-align:center}.polaroid-kicker{font:8px 'Press Start 2P',Consolas,monospace;letter-spacing:1px;color:#8d7770;margin:8px 0}.polaroid-caption h1{margin:7px 0;color:#314260;font:clamp(14px,3vw,21px) 'Press Start 2P',Consolas,monospace;line-height:1.7}.polaroid-caption .ending-copy{margin:7px auto;font-size:15px;font-weight:bold;color:#9b4e5b}.polaroid-description{max-width:450px;margin:4px auto 10px;font-size:13px;line-height:1.7;color:#586477}.polaroid-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 8px}.polaroid-stat{padding:7px 3px;background:#f4ead5;border:1px solid #d3b992;color:#697081;font-size:10px}.polaroid-stat b{display:block;margin-top:3px;color:#394b66;font-size:17px}.polaroid-stat small{font-size:9px;color:#8d928f}.polaroid-meta{display:flex;justify-content:space-between;gap:8px;padding:8px 2px 12px;border-top:1px dashed #c8b99e;color:#7a6b5c;font-size:10px}.polaroid-ending .ending-actions{gap:8px;padding:0 0 14px}.polaroid-ending .ending-actions button{font-size:12px;padding:9px 10px}.polaroid-ending .title-btn{border-color:#3c4a5c;background:#a34c5c}.polaroid-ending .title-btn.secondary{background:#526b82}@media(max-width:520px){.polaroid-ending{padding:10px 10px 0}.polaroid-photo{height:230px}.polaroid-caption{padding:8px}.polaroid-meta{font-size:9px}.polaroid-stat{font-size:9px}}
   </style>`);
 
   // Save id/name and current pet independently; changing the pet resets only its active progress.
