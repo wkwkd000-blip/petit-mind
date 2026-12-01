@@ -205,25 +205,47 @@
     .breath-scene{width:100%;padding:18px;border:3px solid #91b2bb;background:#39526b;transition:background .45s,color .45s}.breath-orb{font-size:40px;transition:transform 1s}.breathing-ready{background:#4d9871!important;color:#fff8d5!important;box-shadow:inset 0 0 0 5px #c3e28b}.breathing-ready .breath-orb{transform:scale(1.2)}.tone-buttons{display:flex;justify-content:center;gap:8px;margin:14px}.tone-hit{background:#86c7b4!important;color:#17243a!important}.album-book{max-width:650px}.album-card{text-align:center;padding:18px;border:2px solid #bd9474;background:#fff9e8;color:#283149}.album-card h3{color:#9b4e5b}.album-pet{display:block;width:120px;height:140px;margin:auto;image-rendering:pixelated}.album-stats{font-size:12px;line-height:1.8}.album-empty{padding:50px 18px;text-align:center;background:#fff9e8;color:#54637a}.diary-nav-btn:disabled{opacity:.45}
   </style>`);
 
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    #titleScreen .title-box{width:min(460px,100%);padding:26px 24px 22px;background:linear-gradient(160deg,#263b58,#17263e);border:4px solid #efd184;box-shadow:0 0 0 4px #435b78,9px 10px #090f1c}
+    #titleScreen .title-pet{width:88px;height:103px;margin:0 auto 5px;image-rendering:pixelated}
+    #titleScreen .title-mark{font-size:clamp(13px,3vw,18px);line-height:1.8;margin:4px 0}
+    #titleScreen .title-caption{margin:4px auto 17px;color:#cad8dd;line-height:1.6}
+    #titleScreen .profile-form{max-width:360px;margin:0 auto;gap:11px}
+    #titleScreen .profile-form>label{display:block;text-align:left;color:#f1e6c3;font-size:12px;font-weight:700}
+    #titleScreen .profile-form input:not([type=checkbox]){box-sizing:border-box;width:100%;margin-top:5px;padding:11px 12px;border:2px solid #829bb0;background:#fff8e7;color:#26364d;font:inherit;font-size:14px;box-shadow:inset 0 2px #e2d5b8}
+    #titleScreen .profile-form input:focus{outline:3px solid #f2d17c;outline-offset:1px}
+    .password-wrap{display:flex;align-items:stretch;gap:0;margin-top:5px;border:2px solid #829bb0;background:#fff8e7}
+    .password-wrap input{flex:1;min-width:0;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+    .password-wrap button{margin:4px;padding:0 10px;border:1px solid #a99a7d;background:#eee2c4;color:#34465f;font-weight:700;cursor:pointer}
+    .login-options{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#d5e0dc;font-size:11px}
+    .login-options label{display:flex;align-items:center;gap:5px;cursor:pointer}
+    .login-options input{display:inline-block;width:14px;height:14px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;accent-color:#e3c56f}
+    .auth-message{min-height:18px;margin:0;color:#d6e5d8;text-align:left;font-size:11px;line-height:1.6}
+    .auth-message.error{color:#ffaaa3}
+    #authSubmit{width:100%;margin:0}
+    #authSubmit:disabled{opacity:.72;cursor:wait}
+    .auth-actions{display:flex;justify-content:center;gap:16px;margin:13px 0 4px}
+    .auth-actions button{padding:2px 4px;border:0;background:transparent;color:#e5d39c;text-decoration:underline;text-underline-offset:3px;font-size:12px;cursor:pointer}
+    .auth-divider{display:flex;align-items:center;gap:10px;margin:11px auto;color:#9fb1bc;font-size:10px}
+    .auth-divider:before,.auth-divider:after{content:'';height:1px;flex:1;background:#526780}
+    .google-login{width:100%;padding:9px;border:2px solid #8ba0b2;background:#f6f4ee;color:#34445c;font-weight:700;cursor:pointer}
+    .google-login b{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:7px;border-radius:50%;background:#fff;color:#4285f4;font:bold 15px Arial}
+    #titleScreen .title-hint{margin-top:12px;color:#aebfc8}
+    @media(max-width:520px){#titleScreen .title-box{padding:21px 16px}#titleScreen .profile-form{gap:9px}.login-options{font-size:10px}}
+  </style>`);
+
   // Optional Supabase cloud persistence. LocalStorage remains the offline fallback.
   let cloud = null, cloudUserId = null, syncTimer = null;
   const cfg = window.PETIT_SUPABASE || {};
+  async function bindAuthenticatedCloud(client, ownerId) {
+    cloud=client;cloudUserId=ownerId;
+    window.pmLoadEndings=async()=>{const {data:rows}=await cloud.from('petit_endings').select('ending').eq('owner_id',cloudUserId).order('created_at');if(rows?.length){const merged=[...readEndings(),...rows.map(x=>x.ending)];const unique=[...new Map(merged.map(x=>[x.id||JSON.stringify(x),x])).values()];localStorage.setItem('petitMindEndings',JSON.stringify(unique));}};
+    window.pmSyncEndings=async()=>{for(const ending of readEndings())await cloud.from('petit_endings').upsert({id:ending.id||(ending.id=(crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}))),owner_id:cloudUserId,ending},{onConflict:'id'});};
+    try{await window.pmLoadEndings();await window.pmSyncEndings();}catch(error){console.warn('Cloud ending sync unavailable; local album is active.',error);}
+  }
+  window.pmSetAuthenticatedCloud=bindAuthenticatedCloud;
   if (cfg.url && cfg.anonKey && window.supabase?.createClient) {
     cloud = window.supabase.createClient(cfg.url, cfg.anonKey);
-    (async () => {
-      try {
-        let { data: { session } } = await cloud.auth.getSession();
-        if (!session) ({ data: { session } } = await cloud.auth.signInAnonymously());
-        cloudUserId = session?.user?.id || null;
-        if (!cloudUserId) return;
-        const { data } = await cloud.from('petit_saves').select('state').eq('owner_id', cloudUserId).maybeSingle();
-        if (data?.state && !state.species) { state = data.state; saveV2(); drawV2(); pmRefreshHud(); }
-        window.pmLoadEndings = async () => { const { data: rows } = await cloud.from('petit_endings').select('ending').eq('owner_id', cloudUserId).order('created_at'); if (rows?.length) { const merged = [...readEndings(), ...rows.map(x => x.ending)]; const unique = [...new Map(merged.map(x => [x.id || JSON.stringify(x), x])).values()]; localStorage.setItem('petitMindEndings', JSON.stringify(unique)); } };
-        window.pmSyncEndings = async () => { for (const ending of readEndings()) await cloud.from('petit_endings').upsert({ id: ending.id || (ending.id = (crypto.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }))), owner_id: cloudUserId, ending }, { onConflict: 'id' }); };
-        await window.pmLoadEndings();
-        await window.pmSyncEndings();
-      } catch (error) { console.warn('Cloud save unavailable; local save is active.', error); }
-    })();
   }
   const baseSave = saveV2;
   saveV2 = function () {
@@ -231,11 +253,11 @@
     if (!cloud || !cloudUserId) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(async () => {
-      try { await cloud.from('petit_saves').upsert({ owner_id: cloudUserId, state, updated_at: new Date().toISOString() }, { onConflict: 'owner_id' }); }
+      try { await cloud.from('petit_saves').upsert({ owner_id: cloudUserId, profile_id:state.playerId||'default', state, updated_at: new Date().toISOString() }, { onConflict: 'owner_id,profile_id' }); }
       catch (error) { console.warn('Cloud save failed; local save is safe.', error); }
     }, 400);
   };
-  const clearCloudSave = async () => { if (cloud && cloudUserId) await cloud.from('petit_saves').delete().eq('owner_id', cloudUserId); };
+  const clearCloudSave = async () => { if (cloud && cloudUserId) await cloud.from('petit_saves').delete().eq('owner_id', cloudUserId).eq('profile_id',state.playerId||'default'); };
   const resetGame = pmResetAll;
   pmResetAll = function () { resetGame(); clearCloudSave(); };
   const startAnother = pmResetForNextChild;
@@ -352,68 +374,72 @@
   const profileScreen = document.getElementById('titleScreen');
   if (profileScreen) {
     const legacy = (() => { try { return JSON.parse(localStorage.getItem('petitMindSave') || 'null'); } catch { return null; } })();
-    profileScreen.querySelector('.title-box').innerHTML = '<canvas class="title-pet" width="24" height="28"></canvas><div class="title-mark">PETIT MIND<br>쁘띠의 성장일기</div><div class="title-caption">사용자 아이디와 이름을 입력하면 이전 이야기를 이어갈 수 있어요.</div><form id="profileForm" class="profile-form"><label>사용자 아이디<input id="playerId" maxlength="32" autocomplete="username" required placeholder="예: petit123"></label><label>사용자 이름<input id="playerName" maxlength="20" autocomplete="name" required placeholder="이름"></label><button class="title-btn" type="submit">▶ 시작하기</button></form><div class="title-hint">같은 브라우저에서 동일한 아이디로 이어하기</div>';
-    paintPixelPet(profileScreen.querySelector('canvas'), '🐣', 0, null);
-    profileScreen.querySelector('#profileForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      const id = profileScreen.querySelector('#playerId').value.trim().toLocaleLowerCase();
-      const player = profileScreen.querySelector('#playerName').value.trim();
-      if (!id || !player) return;
-      const submitButton=profileScreen.querySelector('#profileForm button[type="submit"]');
-      submitButton.disabled=true;submitButton.textContent='기록 확인 중…';
-      activeProfile = id; activePlayerName = player;
-      profiles = readProfiles();
-      const saved = profiles[id];
-      if (saved?.state) state = saved.state;
-      else if (legacy?.species && !Object.keys(profiles).length) state = legacy;
-      else state = { name:'',species:null,kind:null,age:0,days:0,gameHours:0,lastTick:Date.now(),energy:50,stats:{int:0,virtue:0,social:0,body:0},logs:[],ending:null,unlockedGames:['patience'],unlockedThroughAge:0,lowCareHours:0,highCareHours:0,recommendationCount:0,lastReference:{} };
-      state.playerId = id; state.playerName = player;
-      localStorage.setItem('petitMindActiveProfile', id);
-      let cloudResult={};
-      try {
-        const cloudLoad=(async()=>{
-          const cfg=window.PETIT_SUPABASE||{};
-          if(!cfg.url||!cfg.anonKey||!window.supabase?.createClient)return {};
-          const client=window.supabase.createClient(cfg.url,cfg.anonKey);
-          let {data:{session}}=await client.auth.getSession();
-          if(!session)({data:{session}}=await client.auth.signInAnonymously());
-          const owner=session?.user?.id;if(!owner)return {};
-          let remote=null,mode='profile';
+    profileScreen.querySelector('.title-box').innerHTML = '<canvas class="title-pet" width="48" height="56"></canvas><div class="title-mark">PETIT MIND<br>쁘띠의 성장일기</div><div class="title-caption">로그인해 쁘띠의 성장 기록을 이어가세요.</div><form id="profileForm" class="profile-form" novalidate><label>이메일<input id="authEmail" type="email" autocomplete="username" inputmode="email" required placeholder="이메일 주소"></label><label>비밀번호<span class="password-wrap"><input id="authPassword" type="password" autocomplete="current-password" required placeholder="비밀번호"><button id="passwordToggle" type="button" aria-label="비밀번호 표시" title="비밀번호 표시">보기</button></span></label><label id="signupNameRow" hidden>이름<input id="signupName" maxlength="32" autocomplete="name" placeholder="이름"></label><div class="login-options"><label><input id="rememberEmail" type="checkbox" checked> 아이디 기억하기</label><label><input id="keepLogin" type="checkbox" checked> 로그인 상태 유지</label></div><p id="authMessage" class="auth-message" aria-live="polite"></p><button class="title-btn" id="authSubmit" type="submit">▶ 로그인</button></form><div class="auth-actions"><button type="button" id="signupMode">회원가입</button><button type="button" id="forgotPassword">비밀번호 찾기</button></div><div class="auth-divider"><span>또는</span></div><button type="button" id="googleLogin" class="google-login"><b>G</b> Google로 로그인</button><div class="title-hint">로그인하면 이전 성장 기록을 불러옵니다.</div>';
+    paintPixelPet(profileScreen.querySelector('canvas'), '👧', 0, null);
+    const form=profileScreen.querySelector('#profileForm'),emailInput=profileScreen.querySelector('#authEmail'),passwordInput=profileScreen.querySelector('#authPassword'),nameRow=profileScreen.querySelector('#signupNameRow'),nameInput=profileScreen.querySelector('#signupName'),submitButton=profileScreen.querySelector('#authSubmit'),authMessage=profileScreen.querySelector('#authMessage');
+    let signupMode=false,authClient=null,starting=false;
+    const say=(message,error=false)=>{authMessage.textContent=message;authMessage.classList.toggle('error',error)};
+    const makeAuthClient=keep=>{
+      const cfg=window.PETIT_SUPABASE||{};
+      if(!cfg.url||!cfg.anonKey||!window.supabase?.createClient)throw new Error('인증 서비스를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 페이지를 새로고침해 주세요.');
+      return window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storage:keep?localStorage:sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    };
+    const isTimeout=promise=>Promise.race([promise,new Promise(resolve=>setTimeout(()=>resolve(Symbol.for('petit-auth-timeout')),3500))]);
+    async function enterWithUser(user,client){
+      if(starting)return;starting=true;submitButton.disabled=true;submitButton.textContent='기록 불러오는 중…';
+      const id=String(user.email||user.id).trim().toLocaleLowerCase(),metadata=user.user_metadata||{};
+      activeProfile=id;profiles=readProfiles();
+      let saved=profiles[id];
+      if(!saved?.state&&legacy?.species&&!Object.keys(profiles).length)saved={playerName:legacy.playerName||metadata.player_name||id.split('@')[0],state:legacy,updatedAt:Date.now()};
+      if(saved?.state)state=saved.state;
+      else state={name:'',species:null,kind:null,age:0,days:0,gameHours:0,lastTick:Date.now(),energy:50,stats:{int:0,virtue:0,social:0,body:0},logs:[],ending:null,unlockedGames:['patience'],unlockedThroughAge:0,lowCareHours:0,highCareHours:0,recommendationCount:0,lastReference:{}};
+      activePlayerName=saved?.playerName||state.playerName||metadata.player_name||id.split('@')[0];
+      localStorage.setItem('petitMindActiveProfile',id);
+      let cloud={};
+      try{
+        const result=await isTimeout((async()=>{
+          const owner=user.id;let remote=null,mode='profile';
           const byProfile=await client.from('petit_saves').select('state,updated_at').eq('owner_id',owner).eq('profile_id',id).maybeSingle();
           if(!byProfile.error)remote=byProfile.data;
-          else {
-            mode='legacy';
-            const oldRow=await client.from('petit_saves').select('state,updated_at').eq('owner_id',owner).maybeSingle();
-            if(oldRow.error)console.info('Cloud save table is unavailable; keeping this browser save.',oldRow.error);else remote=oldRow.data;
-          }
-          return {client,owner,remote,mode};
-        })();
-        const timedOut=Symbol('cloud-timeout');
-        cloudResult=await Promise.race([cloudLoad,new Promise(resolve=>setTimeout(()=>resolve(timedOut),3500))]);
-        if(cloudResult===timedOut){cloudResult={};toast('클라우드 응답이 늦어 이 기기의 기록으로 먼저 시작해요.');}
-      } catch (error) { console.info('Cloud profile unavailable; using this browser save.', error); cloudResult={}; }
-      if(cloudResult.client){
-        profileCloud=cloudResult.client;profileCloudUser=cloudResult.owner;profileCloudMode=cloudResult.mode;
-        const remote=cloudResult.remote;
-        if(remote?.state){
-          const cloudMap=remote.state.__pmProfiles||{};
-          for(const [cloudId,item] of Object.entries(cloudMap))if(!profiles[cloudId])profiles[cloudId]=item;
-          const cloudProfile=cloudMap[id];
-          let remoteState=cloudProfile?.state||null,remoteName=cloudProfile?.playerName||'';
-          if(!remoteState&&remote.state.playerId===id){remoteState=remote.state;remoteName=remote.state.playerName||'';}
-          if(!remoteState&&!Object.keys(cloudMap).length&&!Object.keys(profiles).length&&remote.state.species){remoteState=remote.state;remoteName=remote.state.playerName||'';}
-          if(remoteState&&(!saved||Date.parse(remote.updated_at||0)>(saved.updatedAt||0))){state=remoteState;if(remoteName)state.playerName=remoteName;}
+          else{mode='legacy';const old=await client.from('petit_saves').select('state,updated_at').eq('owner_id',owner).maybeSingle();if(!old.error)remote=old.data;}
+          if(!remote){const oldDefault=await client.from('petit_saves').select('state,updated_at').eq('owner_id',owner).eq('profile_id','default').maybeSingle();if(!oldDefault.error&&oldDefault.data)remote=oldDefault.data;}
+          return{client,owner,mode,remote};
+        })());
+        if(typeof result==='symbol')toast('클라우드 응답이 늦어 이 기기의 기록으로 먼저 시작해요.');else cloud=result||{};
+      }catch(error){console.info('Cloud profile unavailable; using this browser save.',error);}
+      if(cloud.client){profileCloud=cloud.client;profileCloudUser=cloud.owner;profileCloudMode=cloud.mode;const remote=cloud.remote;if(remote?.state){const map=remote.state.__pmProfiles||{};for(const [key,value] of Object.entries(map))if(!profiles[key])profiles[key]=value;const item=map[id];let remoteState=item?.state||null,remoteName=item?.playerName||'';if(!remoteState&&remote.state.playerId===id){remoteState=remote.state;remoteName=remote.state.playerName||''}if(!remoteState&&!Object.keys(map).length&&remote.state.species){remoteState=remote.state;remoteName=remote.state.playerName||''}if(remoteState&&(!saved||Date.parse(remote.updated_at||0)>(saved.updatedAt||0))){state=remoteState;if(remoteName)activePlayerName=remoteName}}}
+      state.playerId=id;state.playerName=activePlayerName;window.pmSetAuthenticatedCloud?.(client,user.id);profileScreen.remove();saveV2();drawV2();pmRefreshHud();if(!state.species){pmAllowCancelSetup=false;setupPet();}
+    }
+    const remembered=localStorage.getItem('petitMindRememberEmail');if(remembered)emailInput.value=remembered;profileScreen.querySelector('#keepLogin').checked=localStorage.getItem('petitMindKeepSignedIn')!=='false';
+    profileScreen.querySelector('#passwordToggle').onclick=()=>{const visible=passwordInput.type==='password';passwordInput.type=visible?'text':'password';profileScreen.querySelector('#passwordToggle').textContent=visible?'숨기기':'보기';profileScreen.querySelector('#passwordToggle').setAttribute('aria-label',visible?'비밀번호 숨기기':'비밀번호 표시');};
+    profileScreen.querySelector('#signupMode').onclick=()=>{signupMode=!signupMode;nameRow.hidden=!signupMode;nameInput.required=signupMode;passwordInput.autocomplete=signupMode?'new-password':'current-password';submitButton.textContent=signupMode?'회원가입':'▶ 로그인';profileScreen.querySelector('#signupMode').textContent=signupMode?'로그인으로 돌아가기':'회원가입';say(signupMode?'이메일과 8자 이상의 비밀번호를 입력해 계정을 만드세요.':'');};
+    profileScreen.querySelector('#forgotPassword').onclick=async()=>{const email=emailInput.value.trim();if(!email){say('비밀번호 재설정 링크를 받을 이메일을 먼저 입력해 주세요.',true);emailInput.focus();return}try{authClient=authClient||makeAuthClient(profileScreen.querySelector('#keepLogin').checked);const options=location.protocol==='file:'?undefined:{redirectTo:location.href};const {error}=await authClient.auth.resetPasswordForEmail(email,options);if(error)throw error;say('비밀번호 재설정 링크를 이메일로 보냈어요. 받은 편지함을 확인해 주세요.');}catch(error){say(error.message||'비밀번호 재설정 메일을 보내지 못했어요.',true);}};
+    profileScreen.querySelector('#googleLogin').onclick=async()=>{try{authClient=makeAuthClient(profileScreen.querySelector('#keepLogin').checked);localStorage.setItem('petitMindKeepSignedIn',String(profileScreen.querySelector('#keepLogin').checked));const options=location.protocol==='file:'?{provider:'google'}:{provider:'google',options:{redirectTo:location.href}};const {error}=await authClient.auth.signInWithOAuth(options);if(error)throw error;}catch(error){say(error.message||'Google 로그인을 시작하지 못했어요. Supabase에서 Google 로그인을 설정해 주세요.',true);}};
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();if(starting)return;
+      const email=emailInput.value.trim().toLocaleLowerCase(),password=passwordInput.value;
+      if(!email||!password){say('이메일과 비밀번호를 모두 입력해 주세요.',true);return}
+      if(signupMode&&password.length<8){say('비밀번호는 8자 이상 입력해 주세요.',true);passwordInput.focus();return}
+      if(profileScreen.querySelector('#rememberEmail').checked)localStorage.setItem('petitMindRememberEmail',email);else localStorage.removeItem('petitMindRememberEmail');
+      const keep=profileScreen.querySelector('#keepLogin').checked;localStorage.setItem('petitMindKeepSignedIn',String(keep));
+      submitButton.disabled=true;submitButton.textContent='로그인 중…';say('계정을 확인하고 있어요.');
+      try{
+        authClient=makeAuthClient(keep);let user=null,session=null;
+        const current=await authClient.auth.getSession();session=current.data?.session;
+        if(session?.user?.is_anonymous){const converted=await authClient.auth.updateUser({email,password,data:signupMode?{player_name:nameInput.value.trim()}:{}});if(!converted.error){user=converted.data.user;session=converted.data.session;} }
+        if(!user){
+          const result=signupMode?await authClient.auth.signUp({email,password,options:{data:{player_name:nameInput.value.trim()||email.split('@')[0]}}}):await authClient.auth.signInWithPassword({email,password});
+          if(result.error)throw result.error;user=result.data.user;session=result.data.session;
+          if(signupMode&&!session){say('가입 확인 이메일을 보냈어요. 이메일의 인증 링크를 누른 뒤 로그인해 주세요.');submitButton.disabled=false;submitButton.textContent='회원가입';return;}
         }
-      }
-      const recordedName = saved?.playerName || state.playerName;
-      if (recordedName && recordedName !== player) { toast('이 아이디에 저장된 이름과 일치하지 않아요.');submitButton.disabled=false;submitButton.textContent='▶ 시작하기';return; }
-      state.playerId = id; state.playerName = player;
-      profileScreen.remove();
-      saveV2(); drawV2(); pmRefreshHud();
-      if (!state.species) { pmAllowCancelSetup = false; setupPet(); }
+        if(!user||!session)throw new Error('로그인 세션을 만들지 못했어요. 이메일 인증 여부를 확인해 주세요.');
+        await enterWithUser(user,authClient);
+      }catch(error){console.info('Authentication failed.',error);const message=error.message||'';say(/Invalid login credentials/i.test(message)?'이메일 또는 비밀번호가 맞지 않아요. 입력을 확인하거나 회원가입을 선택해 주세요.':/already registered|User already registered/i.test(message)?'이미 가입한 이메일이에요. 로그인으로 돌아가 주세요.':/Email not confirmed/i.test(message)?'이메일 인증이 필요해요. 받은 편지함의 인증 링크를 확인해 주세요.':message||'로그인할 수 없어요. 잠시 후 다시 시도해 주세요.',true);submitButton.disabled=false;submitButton.textContent=signupMode?'회원가입':'▶ 로그인';}
     });
-    const lastId = localStorage.getItem('petitMindActiveProfile');
-    if (lastId && profiles[lastId]) { profileScreen.querySelector('#playerId').value = lastId; profileScreen.querySelector('#playerName').value = profiles[lastId].playerName || ''; }
+    try{
+      const keep=localStorage.getItem('petitMindKeepSignedIn')!=='false';authClient=makeAuthClient(keep);
+      authClient.auth.getSession().then(({data})=>{const user=data?.session?.user;if(user?.email&&profileScreen.isConnected){say('저장된 로그인 세션을 확인했어요.');enterWithUser(user,authClient).catch(error=>{console.info(error);});}}).catch(()=>{});
+    }catch(error){console.info('Auth client unavailable until the form is submitted.',error);}
   }
 
   // Restore the correct profile before subsequent saves, without deleting profile history on a new pet.
