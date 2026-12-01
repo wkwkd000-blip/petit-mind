@@ -237,6 +237,11 @@
   // Optional Supabase cloud persistence. LocalStorage remains the offline fallback.
   let cloud = null, cloudUserId = null, syncTimer = null;
   const cfg = window.PETIT_SUPABASE || {};
+  window.pmGetAuthClient = keep => {
+    if(!cfg.url||!cfg.anonKey||!window.supabase?.createClient)throw new Error('Supabase 인증 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    if(!cloud)cloud=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storage:keep?localStorage:sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    return cloud;
+  };
   async function bindAuthenticatedCloud(client, ownerId) {
     cloud=client;cloudUserId=ownerId;
     window.pmLoadEndings=async()=>{const {data:rows}=await cloud.from('petit_endings').select('ending').eq('owner_id',cloudUserId).order('created_at');if(rows?.length){const merged=[...readEndings(),...rows.map(x=>x.ending)];const unique=[...new Map(merged.map(x=>[x.id||JSON.stringify(x),x])).values()];localStorage.setItem('petitMindEndings',JSON.stringify(unique));}};
@@ -244,9 +249,6 @@
     try{await window.pmLoadEndings();await window.pmSyncEndings();}catch(error){console.warn('Cloud ending sync unavailable; local album is active.',error);}
   }
   window.pmSetAuthenticatedCloud=bindAuthenticatedCloud;
-  if (cfg.url && cfg.anonKey && window.supabase?.createClient) {
-    cloud = window.supabase.createClient(cfg.url, cfg.anonKey);
-  }
   const baseSave = saveV2;
   saveV2 = function () {
     baseSave();
@@ -380,9 +382,7 @@
     let signupMode=false,authClient=null,starting=false;
     const say=(message,error=false)=>{authMessage.textContent=message;authMessage.classList.toggle('error',error)};
     const makeAuthClient=keep=>{
-      const cfg=window.PETIT_SUPABASE||{};
-      if(!cfg.url||!cfg.anonKey||!window.supabase?.createClient)throw new Error('인증 서비스를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 페이지를 새로고침해 주세요.');
-      return window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storage:keep?localStorage:sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      return window.pmGetAuthClient(keep);
     };
     const isTimeout=promise=>Promise.race([promise,new Promise(resolve=>setTimeout(()=>resolve(Symbol.for('petit-auth-timeout')),3500))]);
     async function enterWithUser(user,client){
@@ -414,7 +414,7 @@
     profileScreen.querySelector('#passwordToggle').onclick=()=>{const visible=passwordInput.type==='password';passwordInput.type=visible?'text':'password';profileScreen.querySelector('#passwordToggle').textContent=visible?'숨기기':'보기';profileScreen.querySelector('#passwordToggle').setAttribute('aria-label',visible?'비밀번호 숨기기':'비밀번호 표시');};
     profileScreen.querySelector('#signupMode').onclick=()=>{signupMode=!signupMode;nameRow.hidden=!signupMode;nameInput.required=signupMode;passwordInput.autocomplete=signupMode?'new-password':'current-password';submitButton.textContent=signupMode?'회원가입':'▶ 로그인';profileScreen.querySelector('#signupMode').textContent=signupMode?'로그인으로 돌아가기':'회원가입';say(signupMode?'이메일과 8자 이상의 비밀번호를 입력해 계정을 만드세요.':'');};
     profileScreen.querySelector('#forgotPassword').onclick=async()=>{const email=emailInput.value.trim();if(!email){say('비밀번호 재설정 링크를 받을 이메일을 먼저 입력해 주세요.',true);emailInput.focus();return}try{authClient=authClient||makeAuthClient(profileScreen.querySelector('#keepLogin').checked);const options=location.protocol==='file:'?undefined:{redirectTo:location.href};const {error}=await authClient.auth.resetPasswordForEmail(email,options);if(error)throw error;say('비밀번호 재설정 링크를 이메일로 보냈어요. 받은 편지함을 확인해 주세요.');}catch(error){say(error.message||'비밀번호 재설정 메일을 보내지 못했어요.',true);}};
-    profileScreen.querySelector('#googleLogin').onclick=async()=>{try{authClient=makeAuthClient(profileScreen.querySelector('#keepLogin').checked);localStorage.setItem('petitMindKeepSignedIn',String(profileScreen.querySelector('#keepLogin').checked));const options=location.protocol==='file:'?{provider:'google'}:{provider:'google',options:{redirectTo:location.href}};const {error}=await authClient.auth.signInWithOAuth(options);if(error)throw error;}catch(error){say(error.message||'Google 로그인을 시작하지 못했어요. Supabase에서 Google 로그인을 설정해 주세요.',true);}};
+    profileScreen.querySelector('#googleLogin').onclick=async()=>{const button=profileScreen.querySelector('#googleLogin');button.disabled=true;say('Google 로그인 연결을 확인하고 있어요.');try{if(location.protocol==='file:')throw new Error('Google 로그인은 배포된 https://petit-mind.vercel.app 사이트에서 이용해 주세요.');authClient=makeAuthClient(profileScreen.querySelector('#keepLogin').checked);localStorage.setItem('petitMindKeepSignedIn',String(profileScreen.querySelector('#keepLogin').checked));const cfg=window.PETIT_SUPABASE||{};const response=await fetch(`${cfg.url}/auth/v1/settings`,{headers:{apikey:cfg.anonKey}});if(!response.ok)throw new Error(`Supabase에 연결할 수 없어요 (HTTP ${response.status}). 프로젝트 URL과 상태를 확인해 주세요.`);const settings=await response.json();if(settings.external?.google===false)throw new Error('Supabase에서 Google 제공자가 꺼져 있어요. Authentication → Sign In / Providers → Google에서 켜 주세요.');const {error}=await authClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)throw error;}catch(error){console.info('Google OAuth could not start.',error);say(/Failed to fetch|NetworkError|ERR_NAME_NOT_RESOLVED/i.test(error.message||'')?'Supabase 인증 서버에 연결할 수 없어요. Supabase 프로젝트 URL이 맞는지, 프로젝트가 활성 상태인지 확인해 주세요.':error.message||'Google 로그인을 시작하지 못했어요.',true);button.disabled=false;}};
     form.addEventListener('submit',async e=>{
       e.preventDefault();if(starting)return;
       const email=emailInput.value.trim().toLocaleLowerCase(),password=passwordInput.value;
@@ -425,16 +425,12 @@
       submitButton.disabled=true;submitButton.textContent='로그인 중…';say('계정을 확인하고 있어요.');
       try{
         authClient=makeAuthClient(keep);let user=null,session=null;
-        const current=await authClient.auth.getSession();session=current.data?.session;
-        if(session?.user?.is_anonymous){const converted=await authClient.auth.updateUser({email,password,data:signupMode?{player_name:nameInput.value.trim()}:{}});if(!converted.error){user=converted.data.user;session=converted.data.session;} }
-        if(!user){
-          const result=signupMode?await authClient.auth.signUp({email,password,options:{data:{player_name:nameInput.value.trim()||email.split('@')[0]}}}):await authClient.auth.signInWithPassword({email,password});
-          if(result.error)throw result.error;user=result.data.user;session=result.data.session;
-          if(signupMode&&!session){say('가입 확인 이메일을 보냈어요. 이메일의 인증 링크를 누른 뒤 로그인해 주세요.');submitButton.disabled=false;submitButton.textContent='회원가입';return;}
-        }
+        const result=signupMode?await authClient.auth.signUp({email,password,options:{data:{player_name:nameInput.value.trim()||email.split('@')[0]}}}):await authClient.auth.signInWithPassword({email,password});
+        if(result.error)throw result.error;user=result.data.user;session=result.data.session;
+        if(signupMode&&!session){say('가입 확인 이메일을 보냈어요. 이메일의 인증 링크를 누른 뒤 로그인해 주세요.');submitButton.disabled=false;submitButton.textContent='회원가입';return;}
         if(!user||!session)throw new Error('로그인 세션을 만들지 못했어요. 이메일 인증 여부를 확인해 주세요.');
         await enterWithUser(user,authClient);
-      }catch(error){console.info('Authentication failed.',error);const message=error.message||'';say(/Invalid login credentials/i.test(message)?'이메일 또는 비밀번호가 맞지 않아요. 입력을 확인하거나 회원가입을 선택해 주세요.':/already registered|User already registered/i.test(message)?'이미 가입한 이메일이에요. 로그인으로 돌아가 주세요.':/Email not confirmed/i.test(message)?'이메일 인증이 필요해요. 받은 편지함의 인증 링크를 확인해 주세요.':message||'로그인할 수 없어요. 잠시 후 다시 시도해 주세요.',true);submitButton.disabled=false;submitButton.textContent=signupMode?'회원가입':'▶ 로그인';}
+      }catch(error){console.info('Authentication failed.',error);const message=error.message||'';say(/Failed to fetch|NetworkError|ERR_NAME_NOT_RESOLVED/i.test(message)?'Supabase 인증 서버에 연결할 수 없어요. 프로젝트 URL과 활성 상태, 인터넷 연결을 확인해 주세요.':/Invalid login credentials/i.test(message)?'이메일 또는 비밀번호가 맞지 않아요. 입력을 확인하거나 회원가입을 선택해 주세요.':/already registered|User already registered/i.test(message)?'이미 가입한 이메일이에요. 로그인으로 돌아가 주세요.':/Email not confirmed/i.test(message)?'이메일 인증이 필요해요. 받은 편지함의 인증 링크를 확인해 주세요.':message||'로그인할 수 없어요. 잠시 후 다시 시도해 주세요.',true);submitButton.disabled=false;submitButton.textContent=signupMode?'회원가입':'▶ 로그인';}
     });
     try{
       const keep=localStorage.getItem('petitMindKeepSignedIn')!=='false';authClient=makeAuthClient(keep);
