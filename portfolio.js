@@ -9,13 +9,16 @@
     c.imageSmoothingEnabled = false;
     c.clearRect(0, 0, 48, 56);
     const p = (x, y, w, h, color) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
-    const pet = species || '🐣', human = pet === '👦' || pet === '👧';
+    const pet = species || '👧', human = pet === '👦' || pet === '👧';
     const dark = '#343448', outline = '#303044';
     const palettes = {
       '🐣': { base:'#f5c84e', light:'#ffe783', shade:'#d89a36', accent:'#e97955', muzzle:'#fff0bd' },
       '🐱': { base:'#e3ad82', light:'#f5d2a9', shade:'#a96c59', accent:'#d77f83', muzzle:'#f7e3cb' },
       '🐶': { base:'#d9ad7e', light:'#f2d5aa', shade:'#95664f', accent:'#a96653', muzzle:'#fff0d9' },
       '🐹': { base:'#d8b486', light:'#f1d9b9', shade:'#987253', accent:'#d98692', muzzle:'#fff0df' },
+      '🐸': { base:'#75c66d', light:'#a7e58f', shade:'#438b4a', accent:'#f1c85b', muzzle:'#d7f4bc' },
+      '🥔': { base:'#c8955b', light:'#e2b978', shade:'#93653e', accent:'#7a9d58', muzzle:'#f1d5a0' },
+      '🐵': { base:'#a96f4d', light:'#d39465', shade:'#704638', accent:'#7b4d42', muzzle:'#f0c99d' },
       '👦': { base:'#ffd8b0', light:'#ffe9cf', shade:'#d69c79', accent:'#604553', muzzle:'#f8d2a8' },
       '👧': { base:'#ffd8b0', light:'#ffe9cf', shade:'#d69c79', accent:'#85505b', muzzle:'#f8d2a8' }
     }[pet] || { base:'#f5c84e', light:'#ffe783', shade:'#d89a36', accent:'#e97955', muzzle:'#fff0bd' };
@@ -40,30 +43,43 @@
       p(6,10,9,17,outline); p(33,10,9,17,outline); p(8,12,6,13,palettes.shade); p(34,12,6,13,palettes.shade);
     } else if (pet === '🐹') {
       p(9,5,8,8,outline); p(31,5,8,8,outline); p(11,7,4,4,'#efb6b1'); p(33,7,4,4,'#efb6b1');
+    } else if (pet === '🐸') {
+      p(11,2,10,11,outline); p(27,2,10,11,outline); p(13,4,7,8,palettes.light); p(28,4,7,8,palettes.light);
+    } else if (pet === '🥔') {
+      p(13,5,22,3,outline); p(8,10,4,17,outline); p(36,10,4,17,outline);
+      p(18,2,3,5,'#6f914d'); p(20,0,4,4,'#86ad58');
+    } else if (pet === '🐵') {
+      p(5,12,10,14,outline); p(33,12,10,14,outline); p(7,14,7,10,palettes.base); p(34,14,7,10,palettes.base);
+      p(17,4,4,5,palettes.shade); p(22,2,4,5,palettes.shade); p(27,4,4,5,palettes.shade);
     } else if (pet === '🐣') {
       p(15,3,4,7,outline); p(29,3,4,7,outline); p(16,4,2,5,palettes.accent); p(30,4,2,5,palettes.accent);
     } else {
       p(11,9,27,21,palettes.accent); p(13,6,23,8,palettes.accent); p(15,5,18,5,palettes.shade);
       if (pet === '👧') { p(9,13,5,18,outline); p(34,13,5,18,outline); p(10,16,4,13,palettes.accent); p(34,16,4,13,palettes.accent); }
     }
-    p(12,9,24,21,palettes.base); p(14,8,20,4,palettes.light); p(11,14,3,12,palettes.shade+''); p(34,14,3,12,palettes.shade);
+    p(12,9,24,21,palettes.base); p(14,8,20,4,palettes.light); p(11,14,3,12,palettes.shade); p(34,14,3,12,palettes.shade);
     if (human) { p(12,8,24,5,palettes.accent); p(12,12,4,8,palettes.accent); p(32,12,4,5,palettes.accent); }
     if (pet === '🐣') { p(19,20,10,6,palettes.accent); p(21,22,6,3,'#f6a35b'); }
     else if (!human) { p(17,22,14,7,palettes.muzzle); p(20,22,8,4,palettes.light); }
+    if (pet === '🥔') { p(15,13,2,2,palettes.shade); p(31,12,2,2,palettes.shade); p(13,25,2,2,palettes.shade); p(34,23,2,2,palettes.shade); }
+    if (pet === '🐵') { p(14,17,20,12,palettes.muzzle); p(17,21,14,7,palettes.light); }
+    if (pet === '🐸') { p(14,4,6,7,'#fff'); p(28,4,6,7,'#fff'); p(16,6,2,4,dark); p(30,6,2,4,dark); }
 
     // Brows, expressive eyes, cheeks and mouth use fine single-pixel accents.
     const expression = state.expression || 'neutral';
-    p(16,16,6,1,palettes.shade); p(27,16,6,1,palettes.shade);
-    if (expression === 'sleepy') { p(16,19,6,2,dark); p(27,19,6,2,dark); }
-    else if (expression === 'wink') { p(17,19,4,1,dark); p(28,18,3,4,dark); p(28,18,3,1,'#fff'); }
-    else if (expression === 'sad' || expression === 'worried') { p(17,19,4,3,dark); p(28,19,4,3,dark); p(17,17,4,1,palettes.shade); p(28,17,4,1,palettes.shade); }
-    else if (expression === 'surprised') { p(17,18,4,5,dark); p(28,18,4,5,dark); }
-    else { p(17,18,4,4,dark); p(28,18,4,4,dark); p(18,19,1,1,'#fff'); p(29,19,1,1,'#fff'); }
+    if (pet !== '🐸') { p(16,16,6,1,palettes.shade); p(27,16,6,1,palettes.shade); }
+    if (pet !== '🐸' && expression === 'sleepy') { p(16,19,6,2,dark); p(27,19,6,2,dark); }
+    else if (pet !== '🐸' && expression === 'wink') { p(17,19,4,1,dark); p(28,18,3,4,dark); p(28,18,3,1,'#fff'); }
+    else if (pet !== '🐸' && (expression === 'sad' || expression === 'worried')) { p(17,19,4,3,dark); p(28,19,4,3,dark); p(17,17,4,1,palettes.shade); p(28,17,4,1,palettes.shade); }
+    else if (pet !== '🐸' && expression === 'surprised') { p(17,18,4,5,dark); p(28,18,4,5,dark); }
+    else if (pet !== '🐸') { p(17,18,4,4,dark); p(28,18,4,4,dark); p(18,19,1,1,'#fff'); p(29,19,1,1,'#fff'); }
     if (pet !== '🐣') { p(13,24,3,2,'#e99491'); p(32,24,3,2,'#e99491'); }
     if (expression === 'happy' || expression === 'excited') { p(21,27,7,2,'#9c4e5a'); p(22,27,5,1,'#fff0d8'); }
     else if (expression === 'sad') { p(21,28,7,1,'#8b505b'); p(22,27,5,1,'#8b505b'); }
     else if (expression === 'surprised') { p(22,26,5,4,'#8b505b'); p(23,27,3,2,'#f2a3a0'); }
     else { p(22,27,5,1,'#8b505b'); }
+    if (pet === '🐸') { p(17,23,14,2,palettes.shade); p(19,23,10,1,'#d7f4bc'); }
+    if (pet === '🐸') { p(16,37,16,9,palettes.muzzle); p(17,38,14,1,'#e0f4c7'); }
 
     // Small costume details make the chosen profession visible on the sprite.
     if (job && ['의사','한의사'].includes(job)) { p(21,37,7,6,'#f7f5e9'); p(23,39,3,2,'#d96e70'); p(24,38,1,4,'#d96e70'); }
@@ -73,7 +89,8 @@
   };
 
   petChoices.splice(0, petChoices.length,
-    ['🐣', '병아리'], ['🐱', '고양이'], ['🐶', '강아지'], ['🐹', '햄스터'], ['👦', '남자'], ['👧', '여자']);
+    ['👧', '인간(녀)'], ['👦', '인간(남)'], ['🐸', '개구리'], ['🥔', '감자'],
+    ['🐱', '고양이'], ['🐶', '강아지'], ['🐵', '원숭이']);
   if (!state.species) setupPet();
   document.querySelector('.profile > span')?.remove();
 
