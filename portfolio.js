@@ -1,16 +1,75 @@
 /* Petit Mind portfolio enhancements: accessible minigames, endings album, and optional cloud saves. */
 (() => {
-  const originalPaintPixelPet = paintPixelPet;
+  // Draw a finer 48×56 sprite directly. The previous renderer enlarged a 24×28
+  // sprite, which made every feature look like a large block at display size.
   paintPixelPet = function (canvas, species, age, job) {
     canvas.width = 48;
     canvas.height = 56;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.save();
-    ctx.translate(4, 3);
-    ctx.scale(1.65, 1.65);
-    originalPaintPixelPet(canvas, species, age, job);
-    ctx.restore();
+    const c = canvas.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, 48, 56);
+    const p = (x, y, w, h, color) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+    const pet = species || '🐣', human = pet === '👦' || pet === '👧';
+    const dark = '#343448', outline = '#303044';
+    const palettes = {
+      '🐣': { base:'#f5c84e', light:'#ffe783', shade:'#d89a36', accent:'#e97955', muzzle:'#fff0bd' },
+      '🐱': { base:'#e3ad82', light:'#f5d2a9', shade:'#a96c59', accent:'#d77f83', muzzle:'#f7e3cb' },
+      '🐶': { base:'#d9ad7e', light:'#f2d5aa', shade:'#95664f', accent:'#a96653', muzzle:'#fff0d9' },
+      '🐹': { base:'#d8b486', light:'#f1d9b9', shade:'#987253', accent:'#d98692', muzzle:'#fff0df' },
+      '👦': { base:'#ffd8b0', light:'#ffe9cf', shade:'#d69c79', accent:'#604553', muzzle:'#f8d2a8' },
+      '👧': { base:'#ffd8b0', light:'#ffe9cf', shade:'#d69c79', accent:'#85505b', muzzle:'#f8d2a8' }
+    }[pet] || { base:'#f5c84e', light:'#ffe783', shade:'#d89a36', accent:'#e97955', muzzle:'#fff0bd' };
+    const outfit = job ? ({'의사':'#edf3ec','한의사':'#8aa86e','변호사':'#46546f','판사':'#554d63','검사':'#4b5a70','교사':'#8e6574','경호원':'#39495c','운동선수':'#d66d55','가수':'#bd638e','해커':'#536d83','연구원':'#748b96','농부':'#6d9254','탐정':'#586476','경찰':'#405475','바리스타':'#856348','미용사':'#b7778c'}[job] || '#66899a') : (human ? '#66899a' : palettes.base);
+    const scale = age < 5 ? .84 : age < 12 ? .92 : 1;
+    c.save(); c.translate(24, 56); c.scale(scale, scale); c.translate(-24, -56);
+
+    // Feet, legs and body silhouette, with a one-pixel shaded outline.
+    p(11,52,11,3,outline); p(27,52,11,3,outline);
+    p(12,48,9,5,human?'#4b4355':palettes.shade); p(28,48,8,5,human?'#4b4355':palettes.shade);
+    p(13,34,23,16,outline); p(14,35,21,14,outfit); p(14,36,4,11, human?'#ffffff':'#ffffff55');
+    p(9,36,6,12,outline); p(10,37,5,10,outfit); p(34,36,6,12,outline); p(34,37,5,10,outfit);
+    p(21,36,2,12,'#ffffff55');
+    if (job) { p(29,39,4,4,'#f4d77a'); p(30,40,2,2,'#fff4ca'); }
+
+    // Head shape and ears vary by species so the silhouette reads at a glance.
+    p(10,8,28,23,outline);
+    if (pet === '🐱') {
+      p(11,3,9,10,outline); p(28,3,9,10,outline); p(13,6,5,7,palettes.shade); p(30,6,5,7,palettes.shade);
+      p(14,7,3,4,'#f1b6a9'); p(31,7,3,4,'#f1b6a9');
+    } else if (pet === '🐶') {
+      p(6,10,9,17,outline); p(33,10,9,17,outline); p(8,12,6,13,palettes.shade); p(34,12,6,13,palettes.shade);
+    } else if (pet === '🐹') {
+      p(9,5,8,8,outline); p(31,5,8,8,outline); p(11,7,4,4,'#efb6b1'); p(33,7,4,4,'#efb6b1');
+    } else if (pet === '🐣') {
+      p(15,3,4,7,outline); p(29,3,4,7,outline); p(16,4,2,5,palettes.accent); p(30,4,2,5,palettes.accent);
+    } else {
+      p(11,9,27,21,palettes.accent); p(13,6,23,8,palettes.accent); p(15,5,18,5,palettes.shade);
+      if (pet === '👧') { p(9,13,5,18,outline); p(34,13,5,18,outline); p(10,16,4,13,palettes.accent); p(34,16,4,13,palettes.accent); }
+    }
+    p(12,9,24,21,palettes.base); p(14,8,20,4,palettes.light); p(11,14,3,12,palettes.shade+''); p(34,14,3,12,palettes.shade);
+    if (human) { p(12,8,24,5,palettes.accent); p(12,12,4,8,palettes.accent); p(32,12,4,5,palettes.accent); }
+    if (pet === '🐣') { p(19,20,10,6,palettes.accent); p(21,22,6,3,'#f6a35b'); }
+    else if (!human) { p(17,22,14,7,palettes.muzzle); p(20,22,8,4,palettes.light); }
+
+    // Brows, expressive eyes, cheeks and mouth use fine single-pixel accents.
+    const expression = state.expression || 'neutral';
+    p(16,16,6,1,palettes.shade); p(27,16,6,1,palettes.shade);
+    if (expression === 'sleepy') { p(16,19,6,2,dark); p(27,19,6,2,dark); }
+    else if (expression === 'wink') { p(17,19,4,1,dark); p(28,18,3,4,dark); p(28,18,3,1,'#fff'); }
+    else if (expression === 'sad' || expression === 'worried') { p(17,19,4,3,dark); p(28,19,4,3,dark); p(17,17,4,1,palettes.shade); p(28,17,4,1,palettes.shade); }
+    else if (expression === 'surprised') { p(17,18,4,5,dark); p(28,18,4,5,dark); }
+    else { p(17,18,4,4,dark); p(28,18,4,4,dark); p(18,19,1,1,'#fff'); p(29,19,1,1,'#fff'); }
+    if (pet !== '🐣') { p(13,24,3,2,'#e99491'); p(32,24,3,2,'#e99491'); }
+    if (expression === 'happy' || expression === 'excited') { p(21,27,7,2,'#9c4e5a'); p(22,27,5,1,'#fff0d8'); }
+    else if (expression === 'sad') { p(21,28,7,1,'#8b505b'); p(22,27,5,1,'#8b505b'); }
+    else if (expression === 'surprised') { p(22,26,5,4,'#8b505b'); p(23,27,3,2,'#f2a3a0'); }
+    else { p(22,27,5,1,'#8b505b'); }
+
+    // Small costume details make the chosen profession visible on the sprite.
+    if (job && ['의사','한의사'].includes(job)) { p(21,37,7,6,'#f7f5e9'); p(23,39,3,2,'#d96e70'); p(24,38,1,4,'#d96e70'); }
+    if (job && ['변호사','판사','검사','탐정'].includes(job)) { p(21,35,7,6,'#f0e7d2'); p(23,36,3,5,'#bd6770'); }
+    if (job && ['가수','안무가'].includes(job)) { p(20,34,9,2,'#f4d77a'); p(22,35,5,2,'#e8b64f'); }
+    c.restore();
   };
 
   petChoices.splice(0, petChoices.length,
