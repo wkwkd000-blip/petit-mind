@@ -359,6 +359,8 @@
       const id = profileScreen.querySelector('#playerId').value.trim().toLocaleLowerCase();
       const player = profileScreen.querySelector('#playerName').value.trim();
       if (!id || !player) return;
+      const submitButton=profileScreen.querySelector('#profileForm button[type="submit"]');
+      submitButton.disabled=true;submitButton.textContent='기록 확인 중…';
       activeProfile = id; activePlayerName = player;
       profiles = readProfiles();
       const saved = profiles[id];
@@ -367,37 +369,44 @@
       else state = { name:'',species:null,kind:null,age:0,days:0,gameHours:0,lastTick:Date.now(),energy:50,stats:{int:0,virtue:0,social:0,body:0},logs:[],ending:null,unlockedGames:['patience'],unlockedThroughAge:0,lowCareHours:0,highCareHours:0,recommendationCount:0,lastReference:{} };
       state.playerId = id; state.playerName = player;
       localStorage.setItem('petitMindActiveProfile', id);
+      let cloudResult={};
       try {
-        const cfg = window.PETIT_SUPABASE || {};
-        if (cfg.url && cfg.anonKey && window.supabase?.createClient) {
-          const client = window.supabase.createClient(cfg.url, cfg.anonKey);
-          let { data: { session } } = await client.auth.getSession();
-          if (!session) ({ data: { session } } = await client.auth.signInAnonymously());
-          const owner = session?.user?.id;
-          if (owner) {
-            profileCloud = client; profileCloudUser = owner;
-            let remote=null;
-            const byProfile=await client.from('petit_saves').select('state,updated_at').eq('owner_id',owner).eq('profile_id',id).maybeSingle();
-            if(!byProfile.error){profileCloudMode='profile';remote=byProfile.data}
-            else {
-              profileCloudMode='legacy';
-              const oldRow=await client.from('petit_saves').select('state,updated_at').eq('owner_id',owner).maybeSingle();
-              if(oldRow.error)console.info('Cloud save table is unavailable; keeping local progress.',oldRow.error);else remote=oldRow.data;
-            }
-            if(remote?.state){
-              const cloudMap=remote.state.__pmProfiles||{};
-              for(const [cloudId,item] of Object.entries(cloudMap))if(!profiles[cloudId])profiles[cloudId]=item;
-              const cloudProfile=cloudMap[id];
-              let remoteState=cloudProfile?.state||null, remoteName=cloudProfile?.playerName||'';
-              if(!remoteState&&remote.state.playerId===id){remoteState=remote.state;remoteName=remote.state.playerName||''}
-              if(!remoteState&&!Object.keys(cloudMap).length&&!Object.keys(profiles).length&&remote.state.species){remoteState=remote.state;remoteName=remote.state.playerName||''}
-              if(remoteState&&(!saved||Date.parse(remote.updated_at||0)>(saved.updatedAt||0))){state=remoteState;if(remoteName)state.playerName=remoteName}
-            }
+        const cloudLoad=(async()=>{
+          const cfg=window.PETIT_SUPABASE||{};
+          if(!cfg.url||!cfg.anonKey||!window.supabase?.createClient)return {};
+          const client=window.supabase.createClient(cfg.url,cfg.anonKey);
+          let {data:{session}}=await client.auth.getSession();
+          if(!session)({data:{session}}=await client.auth.signInAnonymously());
+          const owner=session?.user?.id;if(!owner)return {};
+          let remote=null,mode='profile';
+          const byProfile=await client.from('petit_saves').select('state,updated_at').eq('owner_id',owner).eq('profile_id',id).maybeSingle();
+          if(!byProfile.error)remote=byProfile.data;
+          else {
+            mode='legacy';
+            const oldRow=await client.from('petit_saves').select('state,updated_at').eq('owner_id',owner).maybeSingle();
+            if(oldRow.error)console.info('Cloud save table is unavailable; keeping this browser save.',oldRow.error);else remote=oldRow.data;
           }
+          return {client,owner,remote,mode};
+        })();
+        const timedOut=Symbol('cloud-timeout');
+        cloudResult=await Promise.race([cloudLoad,new Promise(resolve=>setTimeout(()=>resolve(timedOut),3500))]);
+        if(cloudResult===timedOut){cloudResult={};toast('클라우드 응답이 늦어 이 기기의 기록으로 먼저 시작해요.');}
+      } catch (error) { console.info('Cloud profile unavailable; using this browser save.', error); cloudResult={}; }
+      if(cloudResult.client){
+        profileCloud=cloudResult.client;profileCloudUser=cloudResult.owner;profileCloudMode=cloudResult.mode;
+        const remote=cloudResult.remote;
+        if(remote?.state){
+          const cloudMap=remote.state.__pmProfiles||{};
+          for(const [cloudId,item] of Object.entries(cloudMap))if(!profiles[cloudId])profiles[cloudId]=item;
+          const cloudProfile=cloudMap[id];
+          let remoteState=cloudProfile?.state||null,remoteName=cloudProfile?.playerName||'';
+          if(!remoteState&&remote.state.playerId===id){remoteState=remote.state;remoteName=remote.state.playerName||'';}
+          if(!remoteState&&!Object.keys(cloudMap).length&&!Object.keys(profiles).length&&remote.state.species){remoteState=remote.state;remoteName=remote.state.playerName||'';}
+          if(remoteState&&(!saved||Date.parse(remote.updated_at||0)>(saved.updatedAt||0))){state=remoteState;if(remoteName)state.playerName=remoteName;}
         }
-      } catch (error) { console.info('Cloud profile unavailable; using this browser save.', error); }
+      }
       const recordedName = saved?.playerName || state.playerName;
-      if (recordedName && recordedName !== player) { toast('이 아이디에 저장된 이름과 일치하지 않아요.'); return; }
+      if (recordedName && recordedName !== player) { toast('이 아이디에 저장된 이름과 일치하지 않아요.');submitButton.disabled=false;submitButton.textContent='▶ 시작하기';return; }
       state.playerId = id; state.playerName = player;
       profileScreen.remove();
       saveV2(); drawV2(); pmRefreshHud();
