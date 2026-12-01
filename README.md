@@ -11,8 +11,9 @@
 1. 프로젝트 `fgdnhqjteoolaghuclhn`에서 Authentication의 Anonymous Sign-Ins를 활성화합니다.
 2. SQL Editor에서 [`supabase/schema.sql`](supabase/schema.sql)을 실행합니다.
 3. 프로젝트 URL과 anon/publishable key를 [`supabase-config.js`](supabase-config.js)에 입력합니다. `service_role` 키는 브라우저 코드에 넣지 않습니다.
+4. 인증 메일 없이 즉시 가입하려면 Supabase Authentication 설정에서 이메일 확인(Confirm email)을 비활성화합니다. 이 설정이 켜져 있으면 Supabase가 세션을 발급하지 않아 가입 직후 게임을 시작할 수 없습니다.
 
-테이블은 RLS를 사용하며 익명 로그인 사용자 본인의 저장 데이터와 엔딩만 읽고 쓸 수 있습니다. 계정 쿠키를 지우면 익명 프로필을 복구하기 어려우므로, 장기 계정 복구가 필요하면 Supabase 이메일/OAuth 로그인을 추가해야 합니다.
+테이블은 RLS를 사용하며 로그인한 사용자의 저장 데이터와 엔딩만 읽고 쓸 수 있습니다. 게임은 이메일과 비밀번호 로그인 및 회원가입을 제공합니다.
 
 ## Vercel 배포
 

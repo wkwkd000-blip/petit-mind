@@ -13,7 +13,7 @@
     const dark = '#343448', outline = '#303044';
     const palettes = {
       '🐣': { base:'#f5c84e', light:'#ffe783', shade:'#d89a36', accent:'#e97955', muzzle:'#fff0bd' },
-      '🐱': { base:'#e3ad82', light:'#f5d2a9', shade:'#a96c59', accent:'#d77f83', muzzle:'#f7e3cb' },
+      '🐱': { base:'#d9dce2', light:'#f7f7f4', shade:'#a7adb8', accent:'#d77f83', muzzle:'#fffaf2' },
       '🐶': { base:'#d9ad7e', light:'#f2d5aa', shade:'#95664f', accent:'#a96653', muzzle:'#fff0d9' },
       '🐹': { base:'#d8b486', light:'#f1d9b9', shade:'#987253', accent:'#d98692', muzzle:'#fff0df' },
       '🐸': { base:'#75c66d', light:'#a7e58f', shade:'#438b4a', accent:'#f1c85b', muzzle:'#d7f4bc' },
@@ -22,7 +22,7 @@
       '👦': { base:'#ffd8b0', light:'#ffe9cf', shade:'#d69c79', accent:'#604553', muzzle:'#f8d2a8' },
       '👧': { base:'#ffd8b0', light:'#ffe9cf', shade:'#d69c79', accent:'#85505b', muzzle:'#f8d2a8' }
     }[pet] || { base:'#f5c84e', light:'#ffe783', shade:'#d89a36', accent:'#e97955', muzzle:'#fff0bd' };
-    const outfit = job ? ({'의사':'#edf3ec','한의사':'#8aa86e','변호사':'#46546f','판사':'#554d63','검사':'#4b5a70','교사':'#8e6574','경호원':'#39495c','운동선수':'#d66d55','가수':'#bd638e','해커':'#536d83','연구원':'#748b96','농부':'#6d9254','탐정':'#586476','경찰':'#405475','바리스타':'#856348','미용사':'#b7778c'}[job] || '#66899a') : (human ? '#66899a' : palettes.base);
+    const outfit = job ? ({'의사':'#edf3ec','한의사':'#8aa86e','변호사':'#46546f','판사':'#554d63','검사':'#4b5a70','교사':'#8e6574','경호원':'#39495c','운동선수':'#d66d55','가수':'#bd638e','해커':'#536d83','연구원':'#748b96','농부':'#6d9254','탐정':'#586476','경찰':'#405475','바리스타':'#856348','미용사':'#b7778c'}[job] || '#66899a') : (pet === '👧' ? '#e78bac' : human ? '#66899a' : palettes.base);
     const scale = age < 5 ? .84 : age < 12 ? .92 : 1;
     c.save(); c.translate(24, 56); c.scale(scale, scale); c.translate(-24, -56);
 
@@ -184,7 +184,9 @@
   album.id = 'endingAlbum'; album.className = 'diary-overlay';
   album.innerHTML = '<div class="diary-book album-book"><div class="diary-head"><h2>쁘띠 엔딩 앨범</h2><button class="diary-close" id="albumClose">닫기 ✕</button></div><div id="albumPage"></div><div class="diary-nav"><button class="diary-nav-btn" id="albumPrev">◀ 이전</button><span id="albumCount"></span><button class="diary-nav-btn" id="albumNext">다음 ▶</button></div></div>';
   document.body.append(album);
-  const albumButton = document.createElement('button'); albumButton.id = 'albumOpen'; albumButton.className = 'iconbtn'; albumButton.textContent = '🖼 엔딩 앨범'; document.querySelector('.top').append(albumButton);
+  const albumButton = document.createElement('button'); albumButton.id = 'albumOpen'; albumButton.className = 'iconbtn'; albumButton.textContent = '🖼 엔딩 앨범';
+  const header=document.querySelector('.top'),settingsButton=document.getElementById('rename'),headerActions=document.createElement('div');
+  headerActions.className='header-actions';headerActions.append(albumButton);if(settingsButton)headerActions.append(settingsButton);header.append(headerActions);
   let albumIndex = 0;
   function renderAlbum() {
     const items = readEndings(), target = document.getElementById('albumPage'); target.replaceChildren();
@@ -200,6 +202,7 @@
 
   document.head.insertAdjacentHTML('beforeend', `<style>
     :root{--ink:#26364d;--paper:#17243a;--card:#263751;--green:#86c7b4;--mint:#a8d9d0;--yellow:#f3d17b;--coral:#dd8d83;--blue:#91b9c2;--line:#7897af;--shadow:0 5px 0 #111a2a}
+    .header-actions{display:flex;align-items:center;gap:9px;flex:none}.header-actions .iconbtn{white-space:nowrap}@media(max-width:620px){.header-actions{gap:6px}.header-actions .iconbtn{padding:7px 8px;font-size:11px}}
     .meters .meter:nth-child(1) .fill{background:#91b9c2}.meters .meter:nth-child(2) .fill{background:#dd8d83}.meters .meter:nth-child(3) .fill{background:#a8d9d0}.meters .meter:nth-child(4) .fill{background:#f3d17b}
     .pet-pick.selected{background:#496581;color:#fff0bd;border-color:#f1d27c}.pet-pick,.pet-pick span{color:#17243a}.pet-pick:hover,.pet-pick.selected,.pet-pick:hover span,.pet-pick.selected span{color:#fff0bd}
     .breath-scene{width:100%;padding:18px;border:3px solid #91b2bb;background:#39526b;transition:background .45s,color .45s}.breath-orb{font-size:40px;transition:transform 1s}.breathing-ready{background:#4d9871!important;color:#fff8d5!important;box-shadow:inset 0 0 0 5px #c3e28b}.breathing-ready .breath-orb{transform:scale(1.2)}.tone-buttons{display:flex;justify-content:center;gap:8px;margin:14px}.tone-hit{background:#86c7b4!important;color:#17243a!important}.album-book{max-width:650px}.album-card{text-align:center;padding:18px;border:2px solid #bd9474;background:#fff9e8;color:#283149}.album-card h3{color:#9b4e5b}.album-pet{display:block;width:120px;height:140px;margin:auto;image-rendering:pixelated}.album-stats{font-size:12px;line-height:1.8}.album-empty{padding:50px 18px;text-align:center;background:#fff9e8;color:#54637a}.diary-nav-btn:disabled{opacity:.45}
@@ -226,10 +229,6 @@
     #authSubmit:disabled{opacity:.72;cursor:wait}
     .auth-actions{display:flex;justify-content:center;gap:16px;margin:13px 0 4px}
     .auth-actions button{padding:2px 4px;border:0;background:transparent;color:#e5d39c;text-decoration:underline;text-underline-offset:3px;font-size:12px;cursor:pointer}
-    .auth-divider{display:flex;align-items:center;gap:10px;margin:11px auto;color:#9fb1bc;font-size:10px}
-    .auth-divider:before,.auth-divider:after{content:'';height:1px;flex:1;background:#526780}
-    .google-login{width:100%;padding:9px;border:2px solid #8ba0b2;background:#f6f4ee;color:#34445c;font-weight:700;cursor:pointer}
-    .google-login b{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:7px;border-radius:50%;background:#fff;color:#4285f4;font:bold 15px Arial}
     #titleScreen .title-hint{margin-top:12px;color:#aebfc8}
     @media(max-width:520px){#titleScreen .title-box{padding:21px 16px}#titleScreen .profile-form{gap:9px}.login-options{font-size:10px}}
   </style>`);
@@ -376,7 +375,7 @@
   const profileScreen = document.getElementById('titleScreen');
   if (profileScreen) {
     const legacy = (() => { try { return JSON.parse(localStorage.getItem('petitMindSave') || 'null'); } catch { return null; } })();
-    profileScreen.querySelector('.title-box').innerHTML = '<canvas class="title-pet" width="48" height="56"></canvas><div class="title-mark">PETIT MIND<br>쁘띠의 성장일기</div><div class="title-caption">로그인해 쁘띠의 성장 기록을 이어가세요.</div><form id="profileForm" class="profile-form" novalidate><label>이메일<input id="authEmail" type="email" autocomplete="username" inputmode="email" required placeholder="이메일 주소"></label><label>비밀번호<span class="password-wrap"><input id="authPassword" type="password" autocomplete="current-password" required placeholder="비밀번호"><button id="passwordToggle" type="button" aria-label="비밀번호 표시" title="비밀번호 표시">보기</button></span></label><label id="signupNameRow" hidden>이름<input id="signupName" maxlength="32" autocomplete="name" placeholder="이름"></label><div class="login-options"><label><input id="rememberEmail" type="checkbox" checked> 아이디 기억하기</label><label><input id="keepLogin" type="checkbox" checked> 로그인 상태 유지</label></div><p id="authMessage" class="auth-message" aria-live="polite"></p><button class="title-btn" id="authSubmit" type="submit">▶ 로그인</button></form><div class="auth-actions"><button type="button" id="signupMode">회원가입</button><button type="button" id="forgotPassword">비밀번호 찾기</button></div><div class="auth-divider"><span>또는</span></div><button type="button" id="googleLogin" class="google-login"><b>G</b> Google로 로그인</button><div class="title-hint">로그인하면 이전 성장 기록을 불러옵니다.</div>';
+    profileScreen.querySelector('.title-box').innerHTML = '<canvas class="title-pet" width="48" height="56"></canvas><div class="title-mark">PETIT MIND<br>쁘띠의 성장일기</div><div class="title-caption">로그인해 쁘띠의 성장 기록을 이어가세요.</div><form id="profileForm" class="profile-form" novalidate><label>이메일<input id="authEmail" type="email" autocomplete="username" inputmode="email" required placeholder="이메일 주소"></label><label>비밀번호<span class="password-wrap"><input id="authPassword" type="password" autocomplete="current-password" required placeholder="비밀번호"><button id="passwordToggle" type="button" aria-label="비밀번호 표시" title="비밀번호 표시">보기</button></span></label><label id="signupNameRow" hidden>이름<input id="signupName" maxlength="32" autocomplete="name" placeholder="이름"></label><div class="login-options"><label><input id="rememberEmail" type="checkbox" checked> 아이디 기억하기</label><label><input id="keepLogin" type="checkbox" checked> 로그인 상태 유지</label></div><p id="authMessage" class="auth-message" aria-live="polite"></p><button class="title-btn" id="authSubmit" type="submit">▶ 로그인</button></form><div class="auth-actions"><button type="button" id="signupMode">회원가입</button><button type="button" id="forgotPassword">비밀번호 찾기</button></div><div class="title-hint">로그인하면 이전 성장 기록을 불러옵니다.</div>';
     paintPixelPet(profileScreen.querySelector('canvas'), '👧', 0, null);
     const form=profileScreen.querySelector('#profileForm'),emailInput=profileScreen.querySelector('#authEmail'),passwordInput=profileScreen.querySelector('#authPassword'),nameRow=profileScreen.querySelector('#signupNameRow'),nameInput=profileScreen.querySelector('#signupName'),submitButton=profileScreen.querySelector('#authSubmit'),authMessage=profileScreen.querySelector('#authMessage');
     let signupMode=false,authClient=null,starting=false;
@@ -412,14 +411,14 @@
     }
     const remembered=localStorage.getItem('petitMindRememberEmail');if(remembered)emailInput.value=remembered;profileScreen.querySelector('#keepLogin').checked=localStorage.getItem('petitMindKeepSignedIn')!=='false';
     profileScreen.querySelector('#passwordToggle').onclick=()=>{const visible=passwordInput.type==='password';passwordInput.type=visible?'text':'password';profileScreen.querySelector('#passwordToggle').textContent=visible?'숨기기':'보기';profileScreen.querySelector('#passwordToggle').setAttribute('aria-label',visible?'비밀번호 숨기기':'비밀번호 표시');};
-    profileScreen.querySelector('#signupMode').onclick=()=>{signupMode=!signupMode;nameRow.hidden=!signupMode;nameInput.required=signupMode;passwordInput.autocomplete=signupMode?'new-password':'current-password';submitButton.textContent=signupMode?'회원가입':'▶ 로그인';profileScreen.querySelector('#signupMode').textContent=signupMode?'로그인으로 돌아가기':'회원가입';say(signupMode?'이메일과 8자 이상의 비밀번호를 입력해 계정을 만드세요.':'');};
+    profileScreen.querySelector('#signupMode').onclick=()=>{signupMode=!signupMode;nameRow.hidden=!signupMode;nameInput.required=signupMode;passwordInput.autocomplete=signupMode?'new-password':'current-password';submitButton.textContent=signupMode?'회원가입':'▶ 로그인';profileScreen.querySelector('#signupMode').textContent=signupMode?'로그인으로 돌아가기':'회원가입';say(signupMode?'이메일 형식과 영문·숫자를 포함한 8자 이상 비밀번호를 입력해 주세요.':'');};
     profileScreen.querySelector('#forgotPassword').onclick=async()=>{const email=emailInput.value.trim();if(!email){say('비밀번호 재설정 링크를 받을 이메일을 먼저 입력해 주세요.',true);emailInput.focus();return}try{authClient=authClient||makeAuthClient(profileScreen.querySelector('#keepLogin').checked);const options=location.protocol==='file:'?undefined:{redirectTo:location.href};const {error}=await authClient.auth.resetPasswordForEmail(email,options);if(error)throw error;say('비밀번호 재설정 링크를 이메일로 보냈어요. 받은 편지함을 확인해 주세요.');}catch(error){say(error.message||'비밀번호 재설정 메일을 보내지 못했어요.',true);}};
-    profileScreen.querySelector('#googleLogin').onclick=async()=>{const button=profileScreen.querySelector('#googleLogin');button.disabled=true;say('Google 로그인 연결을 확인하고 있어요.');try{if(location.protocol==='file:')throw new Error('Google 로그인은 배포된 https://petit-mind.vercel.app 사이트에서 이용해 주세요.');authClient=makeAuthClient(profileScreen.querySelector('#keepLogin').checked);localStorage.setItem('petitMindKeepSignedIn',String(profileScreen.querySelector('#keepLogin').checked));const cfg=window.PETIT_SUPABASE||{};const response=await fetch(`${cfg.url}/auth/v1/settings`,{headers:{apikey:cfg.anonKey}});if(!response.ok)throw new Error(`Supabase에 연결할 수 없어요 (HTTP ${response.status}). 프로젝트 URL과 상태를 확인해 주세요.`);const settings=await response.json();if(settings.external?.google===false)throw new Error('Supabase에서 Google 제공자가 꺼져 있어요. Authentication → Sign In / Providers → Google에서 켜 주세요.');const {error}=await authClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)throw error;}catch(error){console.info('Google OAuth could not start.',error);say(/Failed to fetch|NetworkError|ERR_NAME_NOT_RESOLVED/i.test(error.message||'')?'Supabase 인증 서버에 연결할 수 없어요. Supabase 프로젝트 URL이 맞는지, 프로젝트가 활성 상태인지 확인해 주세요.':error.message||'Google 로그인을 시작하지 못했어요.',true);button.disabled=false;}};
     form.addEventListener('submit',async e=>{
       e.preventDefault();if(starting)return;
       const email=emailInput.value.trim().toLocaleLowerCase(),password=passwordInput.value;
       if(!email||!password){say('이메일과 비밀번호를 모두 입력해 주세요.',true);return}
-      if(signupMode&&password.length<8){say('비밀번호는 8자 이상 입력해 주세요.',true);passwordInput.focus();return}
+      if(signupMode&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){say('이메일 형식이 아닙니다. 다시 작성해주세요.',true);emailInput.focus();return}
+      if(signupMode&&(!/^(?=.*[A-Za-z])(?=.*\d)\S{8,}$/.test(password))){say('비밀번호 형식이 아닙니다. 다시 작성해주세요. (영문과 숫자를 포함해 8자 이상)',true);passwordInput.focus();return}
       if(profileScreen.querySelector('#rememberEmail').checked)localStorage.setItem('petitMindRememberEmail',email);else localStorage.removeItem('petitMindRememberEmail');
       const keep=profileScreen.querySelector('#keepLogin').checked;localStorage.setItem('petitMindKeepSignedIn',String(keep));
       submitButton.disabled=true;submitButton.textContent='로그인 중…';say('계정을 확인하고 있어요.');
@@ -427,10 +426,10 @@
         authClient=makeAuthClient(keep);let user=null,session=null;
         const result=signupMode?await authClient.auth.signUp({email,password,options:{data:{player_name:nameInput.value.trim()||email.split('@')[0]}}}):await authClient.auth.signInWithPassword({email,password});
         if(result.error)throw result.error;user=result.data.user;session=result.data.session;
-        if(signupMode&&!session){say('가입 확인 이메일을 보냈어요. 이메일의 인증 링크를 누른 뒤 로그인해 주세요.');submitButton.disabled=false;submitButton.textContent='회원가입';return;}
+        if(signupMode&&!session){say('계정은 생성됐지만 바로 로그인되지 않았어요. Supabase에서 이메일 확인(Confirm email)을 꺼야 인증 메일 없이 바로 시작할 수 있어요.',true);submitButton.disabled=false;submitButton.textContent='회원가입';return;}
         if(!user||!session)throw new Error('로그인 세션을 만들지 못했어요. 이메일 인증 여부를 확인해 주세요.');
         await enterWithUser(user,authClient);
-      }catch(error){console.info('Authentication failed.',error);const message=error.message||'';say(/Failed to fetch|NetworkError|ERR_NAME_NOT_RESOLVED/i.test(message)?'Supabase 인증 서버에 연결할 수 없어요. 프로젝트 URL과 활성 상태, 인터넷 연결을 확인해 주세요.':/Invalid login credentials/i.test(message)?'이메일 또는 비밀번호가 맞지 않아요. 입력을 확인하거나 회원가입을 선택해 주세요.':/already registered|User already registered/i.test(message)?'이미 가입한 이메일이에요. 로그인으로 돌아가 주세요.':/Email not confirmed/i.test(message)?'이메일 인증이 필요해요. 받은 편지함의 인증 링크를 확인해 주세요.':message||'로그인할 수 없어요. 잠시 후 다시 시도해 주세요.',true);submitButton.disabled=false;submitButton.textContent=signupMode?'회원가입':'▶ 로그인';}
+      }catch(error){console.info('Authentication failed.',error);const message=error.message||'';say(/Failed to fetch|NetworkError|ERR_NAME_NOT_RESOLVED/i.test(message)?'Supabase 인증 서버에 연결할 수 없어요. 프로젝트 URL과 활성 상태, 인터넷 연결을 확인해 주세요.':/Invalid login credentials/i.test(message)?'이메일 또는 비밀번호가 맞지 않아요. 입력을 확인하거나 회원가입을 선택해 주세요.':/already registered|User already registered/i.test(message)?'이미 가입한 이메일이에요. 로그인으로 돌아가 주세요.':/Email not confirmed/i.test(message)?'이메일 인증이 꺼져 있지 않아요. Supabase에서 Confirm email 설정을 꺼 주세요.':message||'로그인할 수 없어요. 잠시 후 다시 시도해 주세요.',true);submitButton.disabled=false;submitButton.textContent=signupMode?'회원가입':'▶ 로그인';}
     });
     try{
       const keep=localStorage.getItem('petitMindKeepSignedIn')!=='false';authClient=makeAuthClient(keep);
@@ -646,4 +645,70 @@
   settings.querySelector('#settingsForm').onsubmit=e=>{e.preventDefault();const result=window.pmUpdateSettingsProfile(settings.querySelector('#settingPlayerId').value,settings.querySelector('#settingPlayerName').value,settings.querySelector('#settingPetName').value,speciesSelect.value);if(!result.ok){toast(result.message);return}localStorage.setItem('petitMindActiveProfile',String(settings.querySelector('#settingPlayerId').value).trim().toLocaleLowerCase());close(false);toast('설정을 저장했어요.')};
   document.getElementById('rename')?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();open()},true);
   document.head.insertAdjacentHTML('beforeend','<style>.settings-overlay{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:18px;background:#080d1be8;color:#ffedc5}.settings-overlay.show{display:grid}.settings-card{width:min(560px,100%);max-height:92vh;overflow:auto;padding:22px;border:5px solid #f0d27e;box-shadow:7px 7px #080d18,0 0 0 4px #465e7d;background:linear-gradient(#293c5b,#18253d)}.settings-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.settings-header h2{margin:0;font:13px \'Press Start 2P\',Consolas,monospace;color:#ffdc75;line-height:1.8}.settings-card form{display:grid;gap:12px}.settings-card form>label{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;font-size:13px;color:#e3e8d8}.settings-card input:not([type=range]):not([type=checkbox]),.settings-card select{grid-column:1/-1;width:100%;padding:9px;border:2px solid #91b2bb;background:#fff2ce;color:#26364d}.settings-card input[type=range]{grid-column:1/-1;width:100%;accent-color:#e6c568}.settings-card output{color:#ffdc75}.setting-toggle{display:flex!important;align-items:center;gap:10px}.setting-toggle span{margin-right:auto}.setting-toggle input{width:18px;height:18px;accent-color:#86c7b4}.settings-card hr{width:100%;border:0;border-top:2px dashed #7897af;margin:4px 0}.settings-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}.settings-actions .title-btn{padding:10px 14px}@media(max-width:520px){.settings-card{padding:16px}.settings-header h2{font-size:10px}}</style>');
+})();
+
+// Keep an illustrated snapshot with each activity log and render it in the dated diary.
+(() => {
+  const gamePhotoThemes = {
+    patience: { label:'간식 시간', prop:'🎂', bg:'#f5d8a8' },
+    memory: { label:'숫자 기억', numbers:true, bg:'#c9d9e9' },
+    stroop: { label:'색깔 찾기', prop:'🎨', bg:'#e4d1ca' },
+    pattern: { label:'모양 맞추기', prop:'🔷', bg:'#d6d5ee' },
+    emotion: { label:'마음 신호', prop:'💌', bg:'#f0d5df' },
+    breathe: { label:'숨 고르기', prop:'🍃', bg:'#c9e4d5' },
+    share: { label:'함께 나누기', prop:'🍪', bg:'#efdfbd' },
+    rhythm: { label:'리듬 발걸음', prop:'🎵', bg:'#d5d0ea' },
+    balance: { label:'균형 잡기', prop:'⚖️', bg:'#d4e1d8' },
+    reaction: { label:'번개 반응', prop:'🟢', bg:'#d1e8c8' },
+    sports: { label:'협동 패스', prop:'⚽', bg:'#b8d6aa' },
+    face: { label:'표정 신호', prop:'😊', bg:'#f0d6c8' },
+    soundmemory: { label:'소리 기억', prop:'🎶', bg:'#d1d9ec' }
+  };
+  const baseFinishWithPhoto = finish;
+  finish = function(activity, success=true, bonus={}) {
+    const logIndex=state.logs.length, snapshot={species:state.species,name:state.name,age:state.age,day:(state.days||0)+1};
+    baseFinishWithPhoto(activity,success,bonus);
+    const log=state.logs[logIndex];
+    if(!log||!activity?.id)return;
+    Object.assign(log,{gameId:activity.id,gameName:activity.name,success:!!success,petSpecies:snapshot.species,petName:snapshot.name,petAge:snapshot.age});
+    if(activity.id==='memory')log.photoNumbers=Array.from({length:3},()=>Math.floor(Math.random()*9)+1);
+    saveV2();
+  };
+
+  const baseRenderDiaryPhoto=pmRenderDiaryPage;
+  pmRenderDiaryPage=function(){
+    baseRenderDiaryPhoto();
+    const pages=window.diaryPages||[],index=window.diaryPageIndex||0,day=pages[index]||state.days+1;
+    const logs=(state.logs||[]).filter(item=>(Number(item.day)||state.days+1)===day);
+    const rows=[...document.querySelectorAll('#diaryPageEntries .diary-row')];
+    rows.forEach((row,i)=>{
+      const item=logs[i];if(!item)return;
+      const game=activities.find(x=>x.id===item.gameId)||activities.find(x=>item.text?.startsWith(x.name));
+      if(!game)return;
+      const theme=gamePhotoThemes[game.id]||{label:game.name,prop:game.icon||'✨',bg:'#d9e0e5'};
+      const card=document.createElement('figure');card.className='diary-polaroid '+(item.success===false?'photo-practice':'photo-success');
+      const frame=document.createElement('div');frame.className='diary-photo-frame';frame.style.setProperty('--diary-photo-bg',theme.bg);
+      const place=document.createElement('span');place.className='diary-photo-place';place.textContent=theme.label;
+      const canvas=document.createElement('canvas');canvas.className='diary-photo-pet';canvas.width=48;canvas.height=56;canvas.setAttribute('aria-label',`${item.petName||state.name}이(가) ${game.name}을 하는 픽셀 사진`);
+      const prop=document.createElement('span');prop.className='diary-photo-prop';prop.textContent=theme.numbers?'':theme.prop;
+      frame.append(place,canvas,prop);
+      if(theme.numbers){const strip=document.createElement('span');strip.className='diary-photo-numbers';strip.textContent=(item.photoNumbers||[3,8,2]).join(' · ');frame.append(strip)}
+      const caption=document.createElement('figcaption');caption.className='diary-photo-caption';caption.textContent=item.success===false?'오늘의 도전 한 장':`${item.petName||state.name}의 ${game.name} 기록`;
+      card.append(frame,caption);row.append(card);
+      paintPixelPet(canvas,item.petSpecies||state.species,item.petAge??state.age,null);
+    });
+  };
+  document.head.insertAdjacentHTML('beforeend',`<style>
+    .diary-row{padding:10px 7px 13px!important}
+    .diary-polaroid{width:min(270px,100%);margin:10px auto 2px;padding:8px 8px 0;background:#fffdf4;border:1px solid #d8cbb4;box-shadow:2px 3px 0 #c5b89f,0 5px 12px #4b3f3020;transform:rotate(-.6deg)}
+    .diary-photo-frame{height:164px;position:relative;overflow:hidden;display:grid;place-items:end center;background:linear-gradient(180deg,#fff8e8 0 13%,var(--diary-photo-bg) 13% 78%,#88a87c 78%);border:3px solid #fff;box-shadow:inset 0 0 0 1px #c8c2b5}
+    .diary-photo-frame:before{content:'';position:absolute;inset:22px 12px 28px;border:2px solid #ffffff90;background:repeating-linear-gradient(90deg,transparent 0 28px,#ffffff24 28px 31px,transparent 31px 58px)}
+    .diary-photo-place{position:absolute;z-index:2;left:6px;top:6px;padding:3px 6px;background:#fff9e8;border:1px solid #536177;color:#3c4c62;font-size:9px;font-weight:bold}
+    .diary-photo-pet{position:absolute;z-index:2;left:50%;bottom:2px;width:auto;height:118px;max-width:48%;transform:translateX(-50%);image-rendering:pixelated;filter:drop-shadow(3px 3px #26364d50)}
+    .diary-photo-prop{position:absolute;z-index:2;right:12%;bottom:25px;font-size:38px;filter:drop-shadow(2px 2px #4c4c4c50)}
+    .diary-photo-numbers{position:absolute;z-index:3;right:5px;top:42px;padding:7px 6px;background:#fff8df;border:2px solid #59647a;color:#3e5570;font: bold 13px 'Press Start 2P',Consolas,monospace;writing-mode:vertical-rl;letter-spacing:2px;box-shadow:2px 2px #34425a55}
+    .diary-photo-caption{padding:8px 4px 9px;text-align:center;color:#586477;font-size:10px}
+    .photo-practice .diary-photo-frame{filter:saturate(.78)}
+    @media(max-width:560px){.diary-photo-frame{height:145px}.diary-photo-pet{height:106px}.diary-photo-prop{font-size:32px}}
+  </style>`);
 })();
